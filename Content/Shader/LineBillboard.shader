@@ -20,7 +20,6 @@ Shader "Hidden/ProBuilder/LineBillboard"
             "IgnoreProjector"="True"
         }
 
-        Lighting Off
         ZTest [_HandleZTest]
         ZWrite [_HandleZWrite]
         Cull Off
