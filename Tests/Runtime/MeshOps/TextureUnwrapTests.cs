@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using UnityEngine;
 using UObject = UnityEngine.Object;
@@ -206,3 +207,4 @@ static class TextureUnwrapTests
         UObject.DestroyImmediate(shape.gameObject);
     }
 }
+#endif

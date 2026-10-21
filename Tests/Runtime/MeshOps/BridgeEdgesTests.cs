@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -58,3 +59,4 @@ static class BridgeEdgesTests
         Object.DestroyImmediate(cube.gameObject);
     }
 }
+#endif
