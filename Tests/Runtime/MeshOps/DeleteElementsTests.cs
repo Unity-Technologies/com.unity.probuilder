@@ -7,7 +7,9 @@ using UnityEngine.ProBuilder.MeshOperations;
 using System.Collections.Generic;
 using UnityEngine.ProBuilder.Shapes;
 using UnityEngine.ProBuilder.Tests;
+#if UNITY_EDITOR
 using UnityEngine.ProBuilder.Tests.Framework;
+#endif
 using UnityEngine.TestTools;
 
 static class DeleteElementsTests
@@ -41,22 +43,22 @@ static class DeleteElementsTests
         {
             var array = new Material[6];
 
-            var redMat = new Material(Shader.Find("Standard"));
+            var redMat = new Material(RuntimeUtility.standardShader);
             redMat.SetColor("_Color", Color.red);
 
-            var greenMat = new Material(Shader.Find("Standard"));
+            var greenMat = new Material(RuntimeUtility.standardShader);
             greenMat.SetColor("_Color", Color.green);
 
-            var yellowMat = new Material(Shader.Find("Standard"));
+            var yellowMat = new Material(RuntimeUtility.standardShader);
             yellowMat.SetColor("_Color", Color.yellow);
 
-            var blueMat = new Material(Shader.Find("Standard"));
+            var blueMat = new Material(RuntimeUtility.standardShader);
             blueMat.SetColor("_Color", Color.blue);
 
-            var whiteMat = new Material(Shader.Find("Standard"));
+            var whiteMat = new Material(RuntimeUtility.standardShader);
             whiteMat.SetColor("_Color", Color.white);
 
-            var blackMat = new Material(Shader.Find("Standard"));
+            var blackMat = new Material(RuntimeUtility.standardShader);
             blackMat.SetColor("_Color", Color.black);
 
             array[0] = redMat;
@@ -89,6 +91,7 @@ static class DeleteElementsTests
         s_SubmeshCount = 0;
     }
 
+#if UNITY_EDITOR
     [Test]
     public static void DeleteFirstFace_CreatesValidMesh([ValueSource("shapeTypes")] Type shape)
     {
@@ -114,6 +117,7 @@ static class DeleteElementsTests
             UnityEngine.Object.DestroyImmediate(mesh.gameObject);
         }
     }
+#endif
 
     [Test]
     public static void DeleteRandomFace_CreatesValidMesh([ValueSource("shapeTypes")] Type shape)

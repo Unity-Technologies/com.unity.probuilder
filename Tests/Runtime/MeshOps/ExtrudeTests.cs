@@ -7,7 +7,9 @@ using UnityEngine.ProBuilder;
 using UnityEngine.ProBuilder.MeshOperations;
 using UnityEngine.ProBuilder.Shapes;
 using UnityEngine.ProBuilder.Tests;
+#if UNITY_EDITOR
 using UnityEngine.ProBuilder.Tests.Framework;
+#endif
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -80,6 +82,7 @@ class ExtrudeTests
         }
     }
 
+#if UNITY_EDITOR
     [Test]
     public static void ExtrudeAllFaces_FaceNormal([ValueSource("m_AvailableShapeTypes")] Type shape)
     {
@@ -159,6 +162,7 @@ class ExtrudeTests
                 Object.DestroyImmediate(mesh.gameObject);
         }
     }
+#endif
 
     static ExtrudeMethod[] extrudeMethods
     {
