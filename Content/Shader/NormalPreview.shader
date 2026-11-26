@@ -3,7 +3,6 @@ Shader "Hidden/ProBuilder/NormalPreview"
     SubShader
     {
         Tags { "Queue"="AlphaTest" "IgnoreProjector"="True" "RenderType"="Geometry" }
-        Lighting Off
         ZTest LEqual
         Blend SrcAlpha OneMinusSrcAlpha
         ZWrite On
