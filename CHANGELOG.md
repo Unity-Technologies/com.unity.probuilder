@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - [UUM-157887] Fixed UAL0010/UAL0013 warnings when importing the "Editor Examples" or "Runtime Examples" samples with Enter Play Mode Options enabled.
 - [UUM-157579] Fixed `Math.ReflectPoint` returning a wrong point when the line segment length is not 1.
 - [UUM-155590] Fixed GUI errors and `MissingReferenceException`s being thrown continuously after exiting Play mode when a ProBuilder object was shown in the Smooth Group Editor.
+- [UUM-160125] Fixed PolyShape points being placed on the grid instead of on the surface under the cursor, such as the top of another PolyShape.
 
 ## [6.1.4] - 2026-10-21
 
