@@ -220,7 +220,7 @@ namespace UnityEditor.ProBuilder
                         return;
                     }
                     mesh.Rebuild();
-                    mesh.Optimize();
+                    mesh.Optimize(false, canUpdateAssets);
                 }
                 else
                 {
@@ -231,7 +231,7 @@ namespace UnityEditor.ProBuilder
                         LogMeshSyncEvent(mesh, state, "Prefab, set HideFlags");
                     }
 
-                    mesh.Optimize();
+                    mesh.Optimize(false, canUpdateAssets);
                 }
             }
             else

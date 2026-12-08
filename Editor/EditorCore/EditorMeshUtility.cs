@@ -34,6 +34,12 @@ namespace UnityEditor.ProBuilder
         /// <param name="generateLightmapUVs">True to force ProBuilder to build UV2s if the Auto UV2 preference is disabled.</param>
         public static void Optimize(this ProBuilderMesh mesh, bool generateLightmapUVs = false)
         {
+            Optimize(mesh, generateLightmapUVs, true);
+        }
+
+        /// <param name="canUpdateAssets">False to prevent creating a mesh cache asset when meshes are assets, as when building with Unity 6.7 and newer.</param>
+        internal static void Optimize(this ProBuilderMesh mesh, bool generateLightmapUVs, bool canUpdateAssets)
+        {
             if (mesh == null)
                 throw new ArgumentNullException("mesh");
 
@@ -105,7 +111,7 @@ namespace UnityEditor.ProBuilder
                 meshOptimized(mesh, umesh);
 
             if (Experimental.meshesAreAssets)
-                TryCacheMesh(mesh);
+                TryCacheMesh(mesh, canUpdateAssets);
 
             umesh.RecalculateUVDistributionMetric(0);
             if (uv2Built)

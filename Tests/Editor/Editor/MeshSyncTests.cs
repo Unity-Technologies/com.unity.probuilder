@@ -202,6 +202,7 @@ class MeshSyncTests : TemporaryAssetTest
     public void SynchronizeWithMeshFilter_WithNullMesh_RebuildsMesh(bool canUpdateAssets)
     {
         var cube = ShapeFactory.Instantiate<Cube>();
+        var originalMesh = cube.mesh;
 
         try
         {
@@ -211,9 +212,13 @@ class MeshSyncTests : TemporaryAssetTest
 
             Assert.DoesNotThrow(() => EditorUtility.SynchronizeWithMeshFilter(cube, canUpdateAssets));
             Assert.That(cube.mesh, Is.Not.Null);
+            Assert.That(cube.GetComponent<MeshFilter>().sharedMesh, Is.EqualTo(cube.mesh));
         }
         finally
         {
+            Object.DestroyImmediate(originalMesh);
+            if (cube.mesh != null)
+                Object.DestroyImmediate(cube.mesh);
             Object.DestroyImmediate(cube.gameObject);
         }
     }
