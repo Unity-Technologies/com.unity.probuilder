@@ -213,7 +213,8 @@ namespace UnityEditor.ProBuilder
                 if (state == MeshSyncState.Null || state == MeshSyncState.NeedsRebuild)
                 {
                     LogMeshSyncEvent(mesh, state, "Rebuild");
-                    if (!canUpdateAssets && AssetDatabase.Contains(mesh.mesh))
+                    // A null mesh (e.g. on an inactive object that was never built) is not an asset, so it is safe to rebuild.
+                    if (!canUpdateAssets && mesh.mesh != null && AssetDatabase.Contains(mesh.mesh))
                     {
                         Debug.LogError("A ProBuilder shared mesh was not up to date while building. Open a scene using it and force update the mesh to fix.", mesh.mesh);
                         return;
