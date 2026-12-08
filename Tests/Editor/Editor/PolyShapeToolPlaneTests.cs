@@ -4,12 +4,36 @@ using UnityEditor.ProBuilder;
 using UnityEngine;
 using UnityEngine.ProBuilder;
 
-// UUM-160125: once a PolyShape has points, the tool must keep drawing on the plane the first point was placed on
-// (for example the top face of another mesh), not fall back to the scene view grid plane.
+// UUM-160125: once a PolyShape has points, the tool must keep drawing on the plane of those points (for example the
+// top face of another mesh), not fall back to the scene view grid plane.
 public class PolyShapeToolPlaneTests
 {
     GameObject m_GameObject;
     PolyShapeTool m_Tool;
+
+    static readonly Vector3[] k_PointsInLocalXZ =
+    {
+        new Vector3(0f, 0f, 0f),
+        new Vector3(2f, 0f, 0f),
+        new Vector3(2f, 0f, 2f),
+        new Vector3(0f, 0f, 2f),
+    };
+
+    // A PolyShape built from a script does not have to lie in its local XZ plane.
+    static readonly Vector3[] k_PointsInLocalXY =
+    {
+        new Vector3(0f, 0f, 1f),
+        new Vector3(2f, 0f, 1f),
+        new Vector3(2f, 2f, 1f),
+        new Vector3(0f, 2f, 1f),
+    };
+
+    static readonly Vector3[] k_CollinearPoints =
+    {
+        new Vector3(0f, 0f, 0f),
+        new Vector3(1f, 0f, 0f),
+        new Vector3(2f, 0f, 0f),
+    };
 
     [SetUp]
     public void SetUp()
@@ -28,31 +52,32 @@ public class PolyShapeToolPlaneTests
 
     static IEnumerable<TestCaseData> PlaneCases()
     {
-        var points = new[]
-        {
-            new Vector3(0f, 0f, 0f),
-            new Vector3(2f, 0f, 0f),
-            new Vector3(2f, 0f, 2f),
-            new Vector3(0f, 0f, 2f),
-        };
-
         // Drawn on top of a 1 unit high mesh: the plane is above the y = 0 grid.
         foreach (int count in new[] { 1, 2, 3, 4 })
-            yield return new TestCaseData(new Vector3(-1f, 1f, -1f), Quaternion.identity, points, count)
-                .SetName($"Plane_OnTopOfMesh_{count}Points_StaysOnFirstPointPlane");
+            yield return new TestCaseData(new Vector3(-1f, 1f, -1f), Quaternion.identity, k_PointsInLocalXZ, count, Vector3.up)
+                .SetName($"Plane_OnTopOfMesh_{count}Points_StaysOnPointsPlane");
 
         // Drawn on a side face: the plane is not parallel to the grid.
-        yield return new TestCaseData(new Vector3(3f, 0.5f, -2f), Quaternion.Euler(0f, 0f, 90f), points, 1)
-            .SetName("Plane_OnSideFace_1Point_StaysOnFirstPointPlane");
+        foreach (int count in new[] { 1, 4 })
+            yield return new TestCaseData(new Vector3(3f, 0.5f, -2f), Quaternion.Euler(0f, 0f, 90f), k_PointsInLocalXZ, count, Vector3.up)
+                .SetName($"Plane_OnSideFace_{count}Points_StaysOnPointsPlane");
 
-        yield return new TestCaseData(new Vector3(3f, 0.5f, -2f), Quaternion.Euler(0f, 0f, 90f), points, 4)
-            .SetName("Plane_OnSideFace_4Points_StaysOnFirstPointPlane");
+        // Points outside the local XZ plane, on a scaled and rotated object.
+        foreach (int count in new[] { 3, 4 })
+            yield return new TestCaseData(new Vector3(1f, 2f, 3f), Quaternion.Euler(30f, 45f, 0f), k_PointsInLocalXY, count, Vector3.forward)
+                .SetName($"Plane_PointsInLocalXY_{count}Points_UsesPointsPlane");
+
+        // Collinear points do not define a plane: fall back to the local XZ plane.
+        yield return new TestCaseData(new Vector3(0f, 1f, 0f), Quaternion.identity, k_CollinearPoints, 3, Vector3.up)
+            .SetName("Plane_CollinearPoints_UsesLocalXZPlane");
     }
 
     [TestCaseSource(nameof(PlaneCases))]
-    public void Plane_WithPoints_PassesThroughPointsAlongPolygonUp(Vector3 position, Quaternion rotation, Vector3[] points, int count)
+    public void Plane_WithPoints_PassesThroughPoints(Vector3 position, Quaternion rotation, Vector3[] points, int count, Vector3 expectedLocalNormal)
     {
-        m_GameObject.transform.SetPositionAndRotation(position, rotation);
+        var trs = m_GameObject.transform;
+        trs.SetPositionAndRotation(position, rotation);
+        trs.localScale = new Vector3(1f, 2f, 0.5f);
         var polyShape = m_GameObject.AddComponent<PolyShape>();
         for (int i = 0; i < count; i++)
             polyShape.m_Points.Add(points[i]);
@@ -60,12 +85,13 @@ public class PolyShapeToolPlaneTests
         m_Tool.polygon = polyShape;
 
         var plane = m_Tool.plane;
-        var up = m_GameObject.transform.up;
 
-        Assert.That(Mathf.Abs(Vector3.Dot(plane.normal, up)), Is.EqualTo(1f).Within(1e-5f));
+        // The plane must be the polygon's own plane in world space: matching normal, and every point on it.
+        var expectedNormal = trs.worldToLocalMatrix.transpose.MultiplyVector(expectedLocalNormal).normalized;
+        Assert.That(Mathf.Abs(Vector3.Dot(plane.normal, expectedNormal)), Is.EqualTo(1f).Within(1e-5f));
         for (int i = 0; i < count; i++)
         {
-            var worldPoint = m_GameObject.transform.TransformPoint(points[i]);
+            var worldPoint = trs.TransformPoint(points[i]);
             Assert.That(plane.GetDistanceToPoint(worldPoint), Is.EqualTo(0f).Within(1e-4f), $"point {i}");
         }
     }

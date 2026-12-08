@@ -293,20 +293,34 @@ namespace UnityEditor.ProBuilder
 
         GUIContent m_OverlayTitle;
 
-        // The plane the polygon is drawn on. Points live in the polygon's local XZ plane, so once the first point
-        // is placed the plane comes from the polygon itself, and stays on the surface picked by the first click.
-        // Before that, follow the scene view grid so the plane tracks grid changes.
+        // The plane the polygon is drawn on. Once the first point is placed the plane comes from the polygon itself,
+        // so it stays on the surface picked by the first click. Before that, follow the scene view grid so the plane
+        // tracks grid changes.
         internal Plane plane
         {
             get
             {
-                if (polygon.m_Points.Count > 0)
+                var points = polygon.m_Points;
+                if (points.Count < 1)
+                    return EditorHandleUtility.GetPlaneFromSceneView();
+
+                Transform trs = polygon.transform;
+
+                // Fit the points when they define a plane, so polygons whose points are not in the local XZ plane
+                // (built from a script, for example) are edited on their own plane.
+                if (points.Count > 2)
                 {
-                    Transform trs = polygon.transform;
-                    return new Plane(trs.up, trs.TransformPoint(polygon.m_Points[0]));
+                    Plane localPlane = Projection.FindBestPlane(points);
+                    Vector3 localNormal = localPlane.normal;
+                    if (Math.IsNumber(localNormal) && localNormal.sqrMagnitude > .5f)
+                    {
+                        Vector3 worldNormal = trs.worldToLocalMatrix.transpose.MultiplyVector(localNormal).normalized;
+                        return new Plane(worldNormal, trs.TransformPoint(points[0]));
+                    }
                 }
 
-                return EditorHandleUtility.GetPlaneFromSceneView();
+                // Too few points, or all on a line: the tool places points in the local XZ plane.
+                return new Plane(trs.up, trs.TransformPoint(points[0]));
             }
         }
 
@@ -832,13 +846,15 @@ namespace UnityEditor.ProBuilder
                         evt.Use();
                     }
                 }
-                else
+                // Before the first point, preview on the plane the first click would pick. Picking needs a mouse
+                // event, so keep the last preview position through Layout and Repaint instead of recomputing it
+                // against the grid.
+                else if (polygon.m_Points.Count > 0 || evt.isMouse)
                 {
                     float hitDistance = Mathf.Infinity;
                     Ray ray = HandleUtility.GUIPointToWorldRay(evt.mousePosition);
 
-                    // Before the first point, preview on the plane the first click would pick.
-                    Plane inputPlane = polygon.m_Points.Count < 1 && evt.isMouse
+                    Plane inputPlane = polygon.m_Points.Count < 1
                         ? EditorHandleUtility.FindBestPlane(evt.mousePosition)
                         : plane;
 
