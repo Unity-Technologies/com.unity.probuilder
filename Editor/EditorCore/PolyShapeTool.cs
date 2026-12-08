@@ -854,8 +854,10 @@ namespace UnityEditor.ProBuilder
                     float hitDistance = Mathf.Infinity;
                     Ray ray = HandleUtility.GUIPointToWorldRay(evt.mousePosition);
 
+                    // SetupInputPlane also classifies the surface as on or off the grid, so the preview snaps the
+                    // same way the click will.
                     Plane inputPlane = polygon.m_Points.Count < 1
-                        ? EditorHandleUtility.FindBestPlane(evt.mousePosition)
+                        ? SetupInputPlane(evt.mousePosition)
                         : plane;
 
                     if(inputPlane.Raycast(ray, out hitDistance))
