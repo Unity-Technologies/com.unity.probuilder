@@ -37,7 +37,7 @@ namespace UnityEditor.ProBuilder
             Optimize(mesh, generateLightmapUVs, true);
         }
 
-        /// <param name="canUpdateAssets">False to prevent creating a mesh cache asset when meshes are assets, as when building with Unity 6.7 and newer.</param>
+        /// <param name="canUpdateAssets">False to skip the mesh cache when meshes are assets, as when building with Unity 6.7 and newer.</param>
         internal static void Optimize(this ProBuilderMesh mesh, bool generateLightmapUVs, bool canUpdateAssets)
         {
             if (mesh == null)
@@ -110,8 +110,9 @@ namespace UnityEditor.ProBuilder
             if (meshOptimized != null)
                 meshOptimized(mesh, umesh);
 
-            if (Experimental.meshesAreAssets)
-                TryCacheMesh(mesh, canUpdateAssets);
+            // When assets cannot be updated (building with Unity 6.7 and newer), keep the mesh in the scene.
+            if (Experimental.meshesAreAssets && canUpdateAssets)
+                TryCacheMesh(mesh);
 
             umesh.RecalculateUVDistributionMetric(0);
             if (uv2Built)
