@@ -11,7 +11,6 @@ Shader "Hidden/ProBuilder/FaceHighlight"
     SubShader
     {
         Tags { "IgnoreProjector"="True" "Queue"="Transparent" }
-        Lighting Off
         ZTest [_HandleZTest]
         ZWrite [_HandleZWrite]
         Cull Off
