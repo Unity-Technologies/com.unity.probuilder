@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor.EditorTools;
 using UnityEngine;
@@ -308,7 +309,7 @@ namespace UnityEditor.ProBuilder
 
                 // Fit the points when they define a plane, so polygons whose points are not in the local XZ plane
                 // (built from a script, for example) are edited on their own plane.
-                if (points.Count > 2)
+                if (points.Count > 2 && PointsSpanArea(points))
                 {
                     Plane localPlane = Projection.FindBestPlane(points);
                     Vector3 localNormal = localPlane.normal;
@@ -322,6 +323,41 @@ namespace UnityEditor.ProBuilder
                 // Too few points, or all on a line: the tool places points in the local XZ plane.
                 return new Plane(trs.up, trs.TransformPoint(points[0]));
             }
+        }
+
+        // Smallest distance from the line, relative to the line's length, for points to count as spanning an area.
+        const float k_MinRelativeOffsetFromLine = 1e-3f;
+
+        // True when the points are not all on one line. A plane fit through points that are on a line up to float
+        // error (easy to place with grid snapping) returns a plane at right angles to the one they were placed on.
+        static bool PointsSpanArea(IList<Vector3> points)
+        {
+            Vector3 origin = points[0];
+            Vector3 axis = Vector3.zero;
+            float axisLengthSq = 0f;
+            for (int i = 1; i < points.Count; i++)
+            {
+                Vector3 offset = points[i] - origin;
+                float lengthSq = offset.sqrMagnitude;
+                if (lengthSq > axisLengthSq)
+                {
+                    axis = offset;
+                    axisLengthSq = lengthSq;
+                }
+            }
+
+            if (axisLengthSq < Mathf.Epsilon)
+                return false;
+
+            // |axis x offset| is |axis| times the distance from the line, so compare against |axis|^2 times the ratio.
+            float minCrossSq = k_MinRelativeOffsetFromLine * k_MinRelativeOffsetFromLine * axisLengthSq * axisLengthSq;
+            for (int i = 1; i < points.Count; i++)
+            {
+                if (Vector3.Cross(axis, points[i] - origin).sqrMagnitude > minCrossSq)
+                    return true;
+            }
+
+            return false;
         }
 
         internal int m_UndoGroup;

@@ -35,6 +35,22 @@ public class PolyShapeToolPlaneTests
         new Vector3(2f, 0f, 0f),
     };
 
+    // Collinear up to float error in local y, as grid snapping on a rotated object can produce. A plane fit through
+    // these points returns a vertical plane, which is not the plane the points were placed on.
+    static readonly Vector3[] k_NearlyCollinearPoints =
+    {
+        new Vector3(0f, 0f, 0f),
+        new Vector3(1f, 1e-6f, 0f),
+        new Vector3(2f, 0f, 0f),
+    };
+
+    static readonly Vector3[] k_NearlyCollinearDiagonalPoints =
+    {
+        new Vector3(0f, 0f, 0f),
+        new Vector3(1f, 0f, 1f),
+        new Vector3(2f, -1e-6f, 2f),
+    };
+
     [SetUp]
     public void SetUp()
     {
@@ -70,6 +86,10 @@ public class PolyShapeToolPlaneTests
         // Collinear points do not define a plane: fall back to the local XZ plane.
         yield return new TestCaseData(new Vector3(0f, 1f, 0f), Quaternion.identity, k_CollinearPoints, 3, Vector3.up)
             .SetName("Plane_CollinearPoints_UsesLocalXZPlane");
+        yield return new TestCaseData(new Vector3(0f, 1f, 0f), Quaternion.identity, k_NearlyCollinearPoints, 3, Vector3.up)
+            .SetName("Plane_NearlyCollinearPoints_UsesLocalXZPlane");
+        yield return new TestCaseData(new Vector3(1f, 2f, 3f), Quaternion.Euler(30f, 45f, 0f), k_NearlyCollinearDiagonalPoints, 3, Vector3.up)
+            .SetName("Plane_NearlyCollinearDiagonalPoints_UsesLocalXZPlane");
     }
 
     [TestCaseSource(nameof(PlaneCases))]
