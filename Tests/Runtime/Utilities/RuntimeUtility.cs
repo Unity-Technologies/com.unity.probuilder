@@ -263,6 +263,26 @@ namespace UnityEngine.ProBuilder.Tests
             return false;
         }
 
+        static Shader s_StandardShader;
+        internal static Shader standardShader
+        {
+            get
+            {
+                if (s_StandardShader == null)
+                    s_StandardShader = Shader.Find("Standard");
+
+                // Players only include Standard when something references it, as the default material does
+                if (s_StandardShader == null)
+                {
+                    var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    s_StandardShader = cube.GetComponent<MeshRenderer>().sharedMaterial.shader;
+                    Object.DestroyImmediate(cube);
+                }
+
+                return s_StandardShader;
+            }
+        }
+
         static Material s_RedMaterial = null;
         public static Material redMaterial
         {
@@ -270,7 +290,7 @@ namespace UnityEngine.ProBuilder.Tests
             {
                 if (s_RedMaterial == null)
                 {
-                    s_RedMaterial = new Material(Shader.Find("Standard"));
+                    s_RedMaterial = new Material(standardShader);
                     s_RedMaterial.color = new Color32(0xFF, 0x00, 0x51, 0xFF);
                 }
 
@@ -285,7 +305,7 @@ namespace UnityEngine.ProBuilder.Tests
             {
                 if (s_BlueMaterial == null)
                 {
-                    s_BlueMaterial = new Material(Shader.Find("Standard"));
+                    s_BlueMaterial = new Material(standardShader);
                     s_BlueMaterial.color = new Color32(0x00, 0x8D, 0xFF, 0xFF);
                 }
 
@@ -300,7 +320,7 @@ namespace UnityEngine.ProBuilder.Tests
             {
                 if (s_GreenMaterial == null)
                 {
-                    s_GreenMaterial = new Material(Shader.Find("Standard"));
+                    s_GreenMaterial = new Material(standardShader);
                     s_GreenMaterial.color = new Color32(0x37, 0xFF, 0x00, 0xFF);
                 }
 

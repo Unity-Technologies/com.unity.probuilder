@@ -5,7 +5,6 @@ Shader "ProBuilder/UnlitVertexColor"
     SubShader
     {
         Tags { "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="Transparent" }
-        Lighting Off
         ZTest LEqual
         Blend SrcAlpha OneMinusSrcAlpha
         ZWrite On

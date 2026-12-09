@@ -5,7 +5,9 @@ using UnityEngine.ProBuilder.Tests;
 using System.Collections.Generic;
 using System;
 using UnityEngine.ProBuilder.Shapes;
+#if UNITY_EDITOR
 using UnityEngine.ProBuilder.Tests.Framework;
+#endif
 using UnityEngine.TestTools;
 
 class ShapeGeneratorTests
@@ -25,6 +27,7 @@ class ShapeGeneratorTests
         }
     }
 
+#if UNITY_EDITOR
     [Test]
     public void ShapeGenerator_MatchesTemplate([ValueSource("shapeTypes")] Type type)
     {
@@ -52,6 +55,7 @@ class ShapeGeneratorTests
             UnityEngine.Object.DestroyImmediate(pb.gameObject);
         }
     }
+#endif
 
     [Test]
     public static void MeshAttributes_AreValid([ValueSource("shapeTypes")] Type shape)
