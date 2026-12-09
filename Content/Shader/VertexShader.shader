@@ -17,6 +17,7 @@ Shader "Hidden/ProBuilder/VertexShader"
             "Queue"="Geometry"
         }
 
+        Lighting Off
         ZTest [_HandleZTest]
         ZWrite [_HandleZWrite]
         Cull Off

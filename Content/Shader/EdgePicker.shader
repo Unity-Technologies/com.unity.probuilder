@@ -12,6 +12,7 @@ Shader "Hidden/ProBuilder/EdgePicker"
             "LightMode"="Always"
         }
 
+        Lighting Off
         ZTest LEqual
         ZWrite On
         Cull Off
@@ -20,6 +21,7 @@ Shader "Hidden/ProBuilder/EdgePicker"
         Pass
         {
             Name "Edges"
+            AlphaTest Greater .25
 
 CGPROGRAM
             #pragma vertex vert

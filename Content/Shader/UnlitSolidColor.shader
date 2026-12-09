@@ -10,6 +10,7 @@ Shader "ProBuilder/Unlit Solid Color"
     SubShader
     {
         Tags { "IgnoreProjector"="True" "Queue"="Transparent" }
+        Lighting Off
         ZTest LEqual
         ZWrite On
         Cull Back

@@ -3,6 +3,7 @@ Shader "Hidden/ProBuilder/HideVertices"
     SubShader
     {
         Tags { "IgnoreProjector"="True" "RenderType"="Geometry" }
+        Lighting Off
         ZTest On
         ZWrite On
         Cull Back

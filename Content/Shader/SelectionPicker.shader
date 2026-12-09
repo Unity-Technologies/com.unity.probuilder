@@ -5,6 +5,7 @@ Shader "Hidden/ProBuilder/SelectionPicker"
     SubShader
     {
         Tags { "ProBuilderPicker"="EdgePass" }
+        Lighting Off
         ZTest LEqual
         ZWrite On
         Cull Off
@@ -16,6 +17,7 @@ Shader "Hidden/ProBuilder/SelectionPicker"
     SubShader
     {
         Tags { "ProBuilderPicker"="VertexPass" }
+        Lighting Off
         ZTest LEqual
         ZWrite On
         Cull Off
@@ -27,6 +29,7 @@ Shader "Hidden/ProBuilder/SelectionPicker"
     SubShader
     {
         Tags { "ProBuilderPicker"="Base" }
+        Lighting Off
         ZTest LEqual
         ZWrite On
         Cull Back

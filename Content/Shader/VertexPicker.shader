@@ -14,6 +14,7 @@ Shader "Hidden/ProBuilder/VertexPicker"
             "LightMode"="Always"
         }
 
+        Lighting Off
         ZTest LEqual
         ZWrite On
         Cull Off
