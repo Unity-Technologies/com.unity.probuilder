@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor.EditorTools;
 using UnityEngine;
@@ -293,30 +294,70 @@ namespace UnityEditor.ProBuilder
 
         GUIContent m_OverlayTitle;
 
-        Plane m_Plane = new Plane(Vector3.up, Vector3.zero);
-
-        Plane plane
+        // The plane the polygon is drawn on. Once the first point is placed the plane comes from the polygon itself,
+        // so it stays on the surface picked by the first click. Before that, follow the scene view grid so the plane
+        // tracks grid changes.
+        internal Plane plane
         {
-            set
-            {
-                m_Plane = value;
-            }
             get
             {
-                if (polygon.m_Points.Count >= 3 &&
-                    m_Plane.distance.Equals(0) &&
-                    m_Plane.normal.Equals(Vector3.up))
-                {
-                    Transform trs = polygon.transform;
-                    m_Plane = new Plane(trs.TransformPoint(polygon.m_Points[0]),
-                        trs.TransformPoint(polygon.m_Points[1]),
-                        trs.TransformPoint(polygon.m_Points[2]));
-                }
-                else
-                    m_Plane = EditorHandleUtility.GetPlaneFromSceneView();
+                var points = polygon.m_Points;
+                if (points.Count < 1)
+                    return EditorHandleUtility.GetPlaneFromSceneView();
 
-                return m_Plane;
+                Transform trs = polygon.transform;
+
+                // Fit the points when they define a plane, so polygons whose points are not in the local XZ plane
+                // (built from a script, for example) are edited on their own plane.
+                if (points.Count > 2 && PointsSpanArea(points))
+                {
+                    Plane localPlane = Projection.FindBestPlane(points);
+                    Vector3 localNormal = localPlane.normal;
+                    if (Math.IsNumber(localNormal) && localNormal.sqrMagnitude > .5f)
+                    {
+                        Vector3 worldNormal = trs.worldToLocalMatrix.transpose.MultiplyVector(localNormal).normalized;
+                        return new Plane(worldNormal, trs.TransformPoint(points[0]));
+                    }
+                }
+
+                // Too few points, or all on a line: the tool places points in the local XZ plane.
+                return new Plane(trs.up, trs.TransformPoint(points[0]));
             }
+        }
+
+        // Smallest distance from the line, relative to the line's length, for points to count as spanning an area.
+        const float k_MinRelativeOffsetFromLine = 1e-3f;
+
+        // True when the points are not all on one line. A plane fit through points that are on a line up to float
+        // error (easy to place with grid snapping) returns a plane at right angles to the one they were placed on.
+        static bool PointsSpanArea(IList<Vector3> points)
+        {
+            Vector3 origin = points[0];
+            Vector3 axis = Vector3.zero;
+            float axisLengthSq = 0f;
+            for (int i = 1; i < points.Count; i++)
+            {
+                Vector3 offset = points[i] - origin;
+                float lengthSq = offset.sqrMagnitude;
+                if (lengthSq > axisLengthSq)
+                {
+                    axis = offset;
+                    axisLengthSq = lengthSq;
+                }
+            }
+
+            if (axisLengthSq < Mathf.Epsilon)
+                return false;
+
+            // |axis x offset| is |axis| times the distance from the line, so compare against |axis|^2 times the ratio.
+            float minCrossSq = k_MinRelativeOffsetFromLine * k_MinRelativeOffsetFromLine * axisLengthSq * axisLengthSq;
+            for (int i = 1; i < points.Count; i++)
+            {
+                if (Vector3.Cross(axis, points[i] - origin).sqrMagnitude > minCrossSq)
+                    return true;
+            }
+
+            return false;
         }
 
         internal int m_UndoGroup;
@@ -734,13 +775,13 @@ namespace UnityEditor.ProBuilder
         }
 
         // Returns a local space point,
-        Vector3 GetPointInLocalSpace(Vector3 point)
+        Vector3 GetPointInLocalSpace(Vector3 point, Vector3 planeNormal)
         {
             var trs = polygon.transform;
 
             if (polygon.isOnGrid)
             {
-                Vector3 snapMask = ProBuilderSnapping.GetSnappingMaskBasedOnNormalVector(plane.normal);
+                Vector3 snapMask = ProBuilderSnapping.GetSnappingMaskBasedOnNormalVector(planeNormal);
                 return trs.InverseTransformPoint(ProBuilderSnapping.Snap(point, Vector3.Scale(EditorSnapping.activeMoveSnapValue, snapMask)));
             }
 
@@ -772,11 +813,12 @@ namespace UnityEditor.ProBuilder
                 if (eventType == EventType.MouseDrag)
                 {
                     float hitDistance = Mathf.Infinity;
+                    Plane inputPlane = plane;
 
-                    if (plane.Raycast(ray, out hitDistance))
+                    if (inputPlane.Raycast(ray, out hitDistance))
                     {
                         evt.Use();
-                        polygon.m_Points[m_SelectedIndex] = GetPointInLocalSpace(ray.GetPoint(hitDistance));
+                        polygon.m_Points[m_SelectedIndex] = GetPointInLocalSpace(ray.GetPoint(hitDistance), inputPlane.normal);
                         RebuildPolyShapeMesh(false);
                         SceneView.RepaintAll();
                     }
@@ -796,14 +838,16 @@ namespace UnityEditor.ProBuilder
             {
                 if (eventType == EventType.MouseDown && evt.button == 0 && HandleUtility.nearestControl == m_ControlId)
                 {
-                    if (polygon.m_Points.Count < 1)
-                        SetupInputPlane(evt.mousePosition);
+                    // The first point picks the plane under the cursor (UUM-160125); later points stay on it.
+                    Plane inputPlane = polygon.m_Points.Count < 1
+                        ? SetupInputPlane(evt.mousePosition)
+                        : plane;
 
                     float hitDistance = Mathf.Infinity;
 
                     Ray ray = HandleUtility.GUIPointToWorldRay(evt.mousePosition);
 
-                    if (plane.Raycast(ray, out hitDistance))
+                    if (inputPlane.Raycast(ray, out hitDistance))
                     {
                         Undo.RegisterCompleteObjectUndo(polygon, "Add Polygon Shape Point");
 
@@ -814,14 +858,14 @@ namespace UnityEditor.ProBuilder
                             Undo.RegisterCompleteObjectUndo(polygon.transform, "Set position");
                             polygon.transform.position = GetPointFromHit(hit);
 
-                            Vector3 cameraFacingPlaneNormal = plane.normal;
+                            Vector3 cameraFacingPlaneNormal = inputPlane.normal;
                             if (Vector3.Dot(cameraFacingPlaneNormal, SceneView.lastActiveSceneView.camera.transform.forward) > 0f)
                                 cameraFacingPlaneNormal *= -1;
 
                             polygon.transform.rotation = Quaternion.LookRotation(cameraFacingPlaneNormal) * Quaternion.Euler(new Vector3(90f, 0f, 0f));
                         }
 
-                        Vector3 point = GetPointInLocalSpace(hit);
+                        Vector3 point = GetPointInLocalSpace(hit, inputPlane.normal);
 
                         if (polygon.m_Points.Count > 2 && Math.Approx3(polygon.m_Points[0], point))
                         {
@@ -838,15 +882,24 @@ namespace UnityEditor.ProBuilder
                         evt.Use();
                     }
                 }
-                else
+                // Before the first point, preview on the plane the first click would pick. Picking needs a mouse
+                // event, so keep the last preview position through Layout and Repaint instead of recomputing it
+                // against the grid.
+                else if (polygon.m_Points.Count > 0 || evt.isMouse)
                 {
                     float hitDistance = Mathf.Infinity;
                     Ray ray = HandleUtility.GUIPointToWorldRay(evt.mousePosition);
 
-                    if(plane.Raycast(ray, out hitDistance))
+                    // SetupInputPlane also classifies the surface as on or off the grid, so the preview snaps the
+                    // same way the click will.
+                    Plane inputPlane = polygon.m_Points.Count < 1
+                        ? SetupInputPlane(evt.mousePosition)
+                        : plane;
+
+                    if(inputPlane.Raycast(ray, out hitDistance))
                     {
                         Vector3 hit = ray.GetPoint(hitDistance);
-                        m_CurrentPosition = GetPointInLocalSpace(hit);
+                        m_CurrentPosition = GetPointInLocalSpace(hit, inputPlane.normal);
                     }
                 }
             }
@@ -864,10 +917,11 @@ namespace UnityEditor.ProBuilder
                     Vector2 mouse = evt.mousePosition;
                     Ray ray = HandleUtility.GUIPointToWorldRay(mouse);
                     float hitDistance = Mathf.Infinity;
-                    if(plane.Raycast(ray, out hitDistance))
+                    Plane inputPlane = plane;
+                    if(inputPlane.Raycast(ray, out hitDistance))
                     {
                         Vector3 hit = ray.GetPoint(hitDistance);
-                        Vector3 point = GetPointInLocalSpace(hit);
+                        Vector3 point = GetPointInLocalSpace(hit, inputPlane.normal);
 
                         int polyCount = polygon.m_Points.Count;
 
@@ -919,12 +973,12 @@ namespace UnityEditor.ProBuilder
             }
         }
 
-        void SetupInputPlane(Vector2 mousePosition)
+        Plane SetupInputPlane(Vector2 mousePosition)
         {
-            plane = EditorHandleUtility.FindBestPlane(mousePosition);
+            Plane inputPlane = EditorHandleUtility.FindBestPlane(mousePosition);
 
-            var planeNormal = plane.normal;
-            var planeCenter = plane.normal * -plane.distance;
+            var planeNormal = inputPlane.normal;
+            var planeCenter = inputPlane.normal * -inputPlane.distance;
 
             // if hit point on plane is cardinal axis and on grid, snap to grid.
             if (Math.IsCardinalAxis(planeNormal))
@@ -941,6 +995,8 @@ namespace UnityEditor.ProBuilder
             {
                 polygon.isOnGrid = false;
             }
+
+            return inputPlane;
         }
 
         void DoExistingPointsGUI()
@@ -1041,7 +1097,7 @@ namespace UnityEditor.ProBuilder
                     if (EditorGUI.EndChangeCheck())
                     {
                         UndoUtility.RecordObject(polygon, "Move Polygon Shape Point");
-                        polygon.m_Points[ii] = GetPointInLocalSpace(point);
+                        polygon.m_Points[ii] = GetPointInLocalSpace(point, up);
                         OnBeginVertexMovement();
                         RebuildPolyShapeMesh(false);
                     }
