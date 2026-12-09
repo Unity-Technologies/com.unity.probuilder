@@ -7,7 +7,6 @@ Shader "Hidden/ProBuilder/SmoothingPreview"
     SubShader
     {
         Tags { "IgnoreProjector"="True" "RenderType"="Geometry" }
-        Lighting Off
         ZTest LEqual
         ZWrite On
         Cull Back
