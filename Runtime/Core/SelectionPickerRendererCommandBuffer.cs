@@ -83,7 +83,12 @@ namespace UnityEngine.ProBuilder
             static void DrawPickingObject(CommandBuffer cmd, GameObject pickingObject)
             {
                 MeshRenderer renderer = pickingObject.GetComponent<MeshRenderer>();
-                cmd.DrawRenderer(renderer, renderer.sharedMaterial, 0, 0);
+                Mesh mesh = pickingObject.GetComponent<MeshFilter>().sharedMesh;
+                Material material = renderer.sharedMaterial;
+
+                // Depth mask objects reuse the ProBuilderMesh mesh, which has one submesh per material.
+                for (int submesh = 0, count = mesh.subMeshCount; submesh < count; submesh++)
+                    cmd.DrawRenderer(renderer, material, submesh, 0);
             }
         }
     }
