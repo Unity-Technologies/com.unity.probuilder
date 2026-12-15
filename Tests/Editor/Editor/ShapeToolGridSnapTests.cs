@@ -111,13 +111,32 @@ public class ShapeToolGridSnapTests
         Assert.That(snappedPosition.z % snapValue.z, Is.EqualTo(0).Within(0.001f));
     }
 
+    // Grid snapping is only supported when the handles are world aligned.
     static IEnumerable<TestCaseData> PivotRotationGridSnapCases()
     {
-        yield return new TestCaseData(PivotRotation.Global, true).SetName("DrawShapeTool_GetPoint_GridSnapOnHover_Global_Snaps");
-        yield return new TestCaseData(PivotRotation.Local, false).SetName("DrawShapeTool_GetPoint_GridSnapOnHover_Local_DoesNotSnap");
+        yield return new TestCaseData(PivotRotation.Global, true);
+        yield return new TestCaseData(PivotRotation.Local, false);
 #if UNITY_6000_4_OR_NEWER
-        yield return new TestCaseData(PivotRotation.Grid, true).SetName("DrawShapeTool_GetPoint_GridSnapOnHover_Grid_Snaps");
+        yield return new TestCaseData(PivotRotation.Grid, true);
 #endif
+    }
+
+    [TestCaseSource(nameof(PivotRotationGridSnapCases))]
+    public void ProbuilderMoveTool_GridSnapEnabled_DependsOnPivotRotation(PivotRotation pivotRotation, bool expectGridSnap)
+    {
+        var tool = ScriptableObject.CreateInstance<ProbuilderMoveTool>();
+        var previousPivotRotation = Tools.pivotRotation;
+
+        try
+        {
+            Tools.pivotRotation = pivotRotation;
+            Assert.That(tool.gridSnapEnabled, Is.EqualTo(expectGridSnap));
+        }
+        finally
+        {
+            Tools.pivotRotation = previousPivotRotation;
+            Object.DestroyImmediate(tool);
+        }
     }
 
     // UUM-141074: hovering before the first click uses grid snapping, which ignored the Grid handle rotation.
