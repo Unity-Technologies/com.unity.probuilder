@@ -56,8 +56,8 @@ public class RotatedGridSnapTests
 
     static IEnumerable<TestCaseData> SnapToGridCases()
     {
-        yield return new TestCaseData(PivotRotation.Grid, GridToWorld(new Vector3(2f, 0f, 1f))).SetName("SnapToGrid_GridRotation_SnapsInGridSpace");
-        yield return new TestCaseData(PivotRotation.Global, ProBuilderSnapping.Snap(pointNearGridPoint, Vector3.one)).SetName("SnapToGrid_GlobalRotation_SnapsInWorldSpace");
+        yield return new TestCaseData(PivotRotation.Grid, GridToWorld(new Vector3(2f, 0f, 1f)));
+        yield return new TestCaseData(PivotRotation.Global, ProBuilderSnapping.Snap(pointNearGridPoint, Vector3.one));
     }
 
     [TestCaseSource(nameof(SnapToGridCases))]
