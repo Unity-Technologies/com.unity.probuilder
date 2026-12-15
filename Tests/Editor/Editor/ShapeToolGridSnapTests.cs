@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.EditorTools;
@@ -108,5 +109,51 @@ public class ShapeToolGridSnapTests
         Assert.That(snappedPosition.x % snapValue.x, Is.EqualTo(0).Within(0.001f));
         Assert.That(snappedPosition.y % snapValue.y, Is.EqualTo(0).Within(0.001f));
         Assert.That(snappedPosition.z % snapValue.z, Is.EqualTo(0).Within(0.001f));
+    }
+
+    static IEnumerable<TestCaseData> PivotRotationGridSnapCases()
+    {
+        yield return new TestCaseData(PivotRotation.Global, true).SetName("DrawShapeTool_GetPoint_GridSnapOnHover_Global_Snaps");
+        yield return new TestCaseData(PivotRotation.Local, false).SetName("DrawShapeTool_GetPoint_GridSnapOnHover_Local_DoesNotSnap");
+#if UNITY_6000_4_OR_NEWER
+        yield return new TestCaseData(PivotRotation.Grid, true).SetName("DrawShapeTool_GetPoint_GridSnapOnHover_Grid_Snaps");
+#endif
+    }
+
+    // UUM-141074: hovering before the first click uses grid snapping, which ignored the Grid handle rotation.
+    [TestCaseSource(nameof(PivotRotationGridSnapCases))]
+    public void DrawShapeTool_GetPoint_GridSnapOnHover_DependsOnPivotRotation(PivotRotation pivotRotation, bool expectSnap)
+    {
+        ToolManager.SetActiveTool<CreateCubeTool>();
+        var tool = DrawShapeTool.instance;
+        Assume.That(tool, Is.Not.Null);
+
+        var previousPivotRotation = Tools.pivotRotation;
+        var previousGridSnapEnabled = EditorSnapSettings.gridSnapEnabled;
+        var previousSnapEnabled = EditorSnapSettings.snapEnabled;
+        var previousGridSize = GridSettings.size;
+
+        try
+        {
+            EditorSnapSettings.snapEnabled = true;
+            EditorSnapSettings.gridSnapEnabled = true;
+            GridSettings.size = Vector3.one;
+            Tools.pivotRotation = pivotRotation;
+            tool.m_IsOnGrid = true;
+
+            Assume.That(EditorSnapSettings.gridSnapActive, Is.True);
+
+            var position = new Vector3(1.23f, 0f, 3.45f);
+            var expected = expectSnap ? new Vector3(1f, 0f, 3f) : position;
+
+            Assert.That(tool.GetPoint(position), Is.EqualTo(expected));
+        }
+        finally
+        {
+            Tools.pivotRotation = previousPivotRotation;
+            EditorSnapSettings.gridSnapEnabled = previousGridSnapEnabled;
+            EditorSnapSettings.snapEnabled = previousSnapEnabled;
+            GridSettings.size = previousGridSize;
+        }
     }
 }

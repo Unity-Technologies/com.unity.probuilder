@@ -41,10 +41,21 @@ namespace UnityEditor.ProBuilder
             {
                 if (EditorSnapSettings.incrementalSnapActive)
                     return SnapMode.Relative;
-                if (ProGridsInterface.SnapEnabled() || EditorSnapSettings.gridSnapActive && Tools.pivotRotation == PivotRotation.Global)
+                if (ProGridsInterface.SnapEnabled() || EditorSnapSettings.gridSnapActive && IsWorldAlignedPivotRotation(Tools.pivotRotation))
                     return SnapMode.World;
                 return SnapMode.None;
             }
+        }
+
+        // Grid snapping rounds to absolute world positions, which only makes sense when handles are world aligned.
+        // Unity 6000.4 added the Grid handle rotation, which aligns handles to the grid like Global does.
+        internal static bool IsWorldAlignedPivotRotation(PivotRotation pivotRotation)
+        {
+#if UNITY_6000_4_OR_NEWER
+            return pivotRotation == PivotRotation.Global || pivotRotation == PivotRotation.Grid;
+#else
+            return pivotRotation == PivotRotation.Global;
+#endif
         }
 
         public static bool snapAsGroup
