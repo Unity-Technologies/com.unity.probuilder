@@ -116,7 +116,7 @@ public class ShapeToolGridSnapTests
     {
         yield return new TestCaseData(PivotRotation.Global, true);
         yield return new TestCaseData(PivotRotation.Local, false);
-#if UNITY_6000_4_OR_NEWER
+#if PROBUILDER_GRID_HANDLE_ROTATION
         yield return new TestCaseData(PivotRotation.Grid, true);
 #endif
     }

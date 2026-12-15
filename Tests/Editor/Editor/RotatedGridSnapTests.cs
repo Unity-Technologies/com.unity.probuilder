@@ -1,4 +1,4 @@
-#if UNITY_6000_4_OR_NEWER
+#if PROBUILDER_GRID_HANDLE_ROTATION
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;

@@ -51,7 +51,7 @@ namespace UnityEditor.ProBuilder
         // Unity 6000.4 added the Grid handle rotation, which aligns handles to the grid like Global does to the world.
         internal static bool IsWorldAlignedPivotRotation(PivotRotation pivotRotation)
         {
-#if UNITY_6000_4_OR_NEWER
+#if PROBUILDER_GRID_HANDLE_ROTATION
             return pivotRotation == PivotRotation.Global || pivotRotation == PivotRotation.Grid;
 #else
             return pivotRotation == PivotRotation.Global;
@@ -64,7 +64,7 @@ namespace UnityEditor.ProBuilder
         {
             get
             {
-#if UNITY_6000_4_OR_NEWER
+#if PROBUILDER_GRID_HANDLE_ROTATION
                 return Tools.pivotRotation == PivotRotation.Grid && !ProGridsInterface.IsActive();
 #else
                 return false;
@@ -76,7 +76,7 @@ namespace UnityEditor.ProBuilder
         {
             get
             {
-#if UNITY_6000_4_OR_NEWER
+#if PROBUILDER_GRID_HANDLE_ROTATION
                 if (useGridSpace)
                     return EditorSnapSettings.gridPosition;
 #endif
@@ -88,7 +88,7 @@ namespace UnityEditor.ProBuilder
         {
             get
             {
-#if UNITY_6000_4_OR_NEWER
+#if PROBUILDER_GRID_HANDLE_ROTATION
                 if (useGridSpace)
                     return EditorSnapSettings.gridRotation;
 #endif
@@ -115,6 +115,9 @@ namespace UnityEditor.ProBuilder
         // Whether a plane is parallel to one of the grid planes, which lets the points on it snap to the grid.
         internal static bool IsGridAlignedPlane(Vector3 planeNormal)
         {
+            if (!useGridSpace)
+                return Math.IsCardinalAxis(planeNormal);
+
             var normal = Quaternion.Inverse(gridRotation) * planeNormal.normalized;
             for (int i = 0; i < 3; i++)
                 if (1f - Mathf.Abs(normal[i]) < k_GridAxisEpsilon)
@@ -126,6 +129,9 @@ namespace UnityEditor.ProBuilder
         // so that snapping keeps the point on the plane.
         internal static Vector3 GetGridSnapMask(Vector3 planeNormal)
         {
+            if (!useGridSpace)
+                return ProBuilderSnapping.GetSnappingMaskBasedOnNormalVector(planeNormal);
+
             var normal = Quaternion.Inverse(gridRotation) * planeNormal.normalized;
             var mask = Vector3.one;
             for (int i = 0; i < 3; i++)
