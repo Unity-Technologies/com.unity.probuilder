@@ -150,13 +150,13 @@ public class ShapeToolGridSnapTests
         var previousPivotRotation = Tools.pivotRotation;
         var previousGridSnapEnabled = EditorSnapSettings.gridSnapEnabled;
         var previousSnapEnabled = EditorSnapSettings.snapEnabled;
-        var previousGridSize = GridSettings.size;
+        var previousGridSize = EditorSnapSettings.gridSize;
 
         try
         {
             EditorSnapSettings.snapEnabled = true;
             EditorSnapSettings.gridSnapEnabled = true;
-            GridSettings.size = Vector3.one;
+            EditorSnapSettings.gridSize = Vector3.one;
             Tools.pivotRotation = pivotRotation;
             tool.m_IsOnGrid = true;
 
@@ -172,7 +172,7 @@ public class ShapeToolGridSnapTests
             Tools.pivotRotation = previousPivotRotation;
             EditorSnapSettings.gridSnapEnabled = previousGridSnapEnabled;
             EditorSnapSettings.snapEnabled = previousSnapEnabled;
-            GridSettings.size = previousGridSize;
+            EditorSnapSettings.gridSize = previousGridSize;
         }
     }
 }

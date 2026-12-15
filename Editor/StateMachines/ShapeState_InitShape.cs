@@ -53,26 +53,8 @@ namespace UnityEditor.ProBuilder
 
                 if (res.item1.Raycast(ray, out hit))
                 {
-                    var planeNormal = res.item1.normal;
-                    var planeCenter = res.item1.normal * -res.item1.distance;
-
-                    // if hit point on plane is cardinal axis and on grid, snap to grid.
-                    if (Math.IsCardinalAxis(planeNormal))
-                    {
-                        const float epsilon = .00001f;
-                        bool offGrid = false;
-                        Vector3 snapVal = EditorSnapping.activeMoveSnapValue;
-                        Vector3 center =
-                            Vector3.Scale(ProBuilderSnapping.GetSnappingMaskBasedOnNormalVector(planeNormal),
-                                planeCenter);
-                        for (int i = 0; i < 3; i++)
-                            offGrid |= Mathf.Abs(snapVal[i] % center[i]) > epsilon;
-                        tool.m_IsOnGrid = !offGrid;
-                    }
-                    else
-                    {
-                        tool.m_IsOnGrid = false;
-                    }
+                    // if the plane is aligned with the grid, snap to grid.
+                    tool.m_IsOnGrid = EditorSnapping.IsGridAlignedPlane(res.item1.normal);
 
                     m_HitPosition = tool.GetPoint(ray.GetPoint(hit));
 

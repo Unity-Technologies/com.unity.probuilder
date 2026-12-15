@@ -661,7 +661,7 @@ namespace UnityEditor.ProBuilder
                 return ProBuilderSnapping.Snap(point, EditorSnapping.incrementalSnapMoveValue);
 
             if (m_IsOnGrid && EditorSnapSettings.gridSnapActive)
-                return ProBuilderSnapping.Snap(point, EditorSnapping.activeMoveSnapValue);
+                return EditorSnapping.SnapToGrid(point, EditorSnapping.activeMoveSnapValue);
 
             return point;
         }

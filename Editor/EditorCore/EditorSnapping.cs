@@ -47,8 +47,8 @@ namespace UnityEditor.ProBuilder
             }
         }
 
-        // Grid snapping rounds to absolute world positions, which only makes sense when handles are world aligned.
-        // Unity 6000.4 added the Grid handle rotation, which aligns handles to the grid like Global does.
+        // Grid snapping rounds to absolute grid positions, which only makes sense when handles are aligned to the grid.
+        // Unity 6000.4 added the Grid handle rotation, which aligns handles to the grid like Global does to the world.
         internal static bool IsWorldAlignedPivotRotation(PivotRotation pivotRotation)
         {
 #if UNITY_6000_4_OR_NEWER
@@ -56,6 +56,92 @@ namespace UnityEditor.ProBuilder
 #else
             return pivotRotation == PivotRotation.Global;
 #endif
+        }
+
+        // Grid snapping happens in grid space. With the Grid handle rotation, grid space follows the position and
+        // rotation of the Custom grid, like Unity's own grid snapping does. Otherwise grid space is world space.
+        internal static bool useGridSpace
+        {
+            get
+            {
+#if UNITY_6000_4_OR_NEWER
+                return Tools.pivotRotation == PivotRotation.Grid && !ProGridsInterface.IsActive();
+#else
+                return false;
+#endif
+            }
+        }
+
+        internal static Vector3 gridOrigin
+        {
+            get
+            {
+#if UNITY_6000_4_OR_NEWER
+                if (useGridSpace)
+                    return EditorSnapSettings.gridPosition;
+#endif
+                return Vector3.zero;
+            }
+        }
+
+        internal static Quaternion gridRotation
+        {
+            get
+            {
+#if UNITY_6000_4_OR_NEWER
+                if (useGridSpace)
+                    return EditorSnapSettings.gridRotation;
+#endif
+                return Quaternion.identity;
+            }
+        }
+
+        internal static Vector3 WorldToGridPoint(Vector3 point) => Quaternion.Inverse(gridRotation) * (point - gridOrigin);
+
+        internal static Vector3 GridToWorldPoint(Vector3 point) => gridRotation * point + gridOrigin;
+
+        // Snaps a world space point to the grid. Each component of snap is the step along that grid axis; 0 leaves
+        // the axis unchanged.
+        internal static Vector3 SnapToGrid(Vector3 point, Vector3 snap)
+        {
+            if (!useGridSpace)
+                return ProBuilderSnapping.Snap(point, snap);
+
+            return GridToWorldPoint(ProBuilderSnapping.Snap(WorldToGridPoint(point), snap));
+        }
+
+        const float k_GridAxisEpsilon = .0001f;
+
+        // Whether a plane is parallel to one of the grid planes, which lets the points on it snap to the grid.
+        internal static bool IsGridAlignedPlane(Vector3 planeNormal)
+        {
+            var normal = Quaternion.Inverse(gridRotation) * planeNormal.normalized;
+            for (int i = 0; i < 3; i++)
+                if (1f - Mathf.Abs(normal[i]) < k_GridAxisEpsilon)
+                    return true;
+            return false;
+        }
+
+        // Snapping mask for a grid aligned plane: 0 on the grid axis along the plane normal, 1 on the two other axes,
+        // so that snapping keeps the point on the plane.
+        internal static Vector3 GetGridSnapMask(Vector3 planeNormal)
+        {
+            var normal = Quaternion.Inverse(gridRotation) * planeNormal.normalized;
+            var mask = Vector3.one;
+            for (int i = 0; i < 3; i++)
+                if (1f - Mathf.Abs(normal[i]) < k_GridAxisEpsilon)
+                    mask[i] = 0f;
+            return mask;
+        }
+
+        // SceneViewGrid.GetPivot returns the grid position plus an offset that is in grid space. Rotate the offset
+        // with the grid to get the world space point of the drawn grid plane.
+        internal static Vector3 SceneGridPivotToWorld(Vector3 pivot)
+        {
+            if (!useGridSpace)
+                return pivot;
+
+            return GridToWorldPoint(pivot - gridOrigin);
         }
 
         public static bool snapAsGroup
