@@ -40,7 +40,7 @@ namespace UnityEditor.ProBuilder
 
         internal static bool showHandleSettingsInScene => s_ShowHandleSettingsInScene;
 
-        public override bool gridSnapEnabled => EditorSnapping.IsWorldAlignedPivotRotation(Tools.pivotRotation);
+        public override bool gridSnapEnabled => EditorSnapping.CanVertexToolsGridSnap(Tools.pivotRotation);
 
         // Store PivotRotation so that we can detect changes and update our handles appropriately
         static PivotRotation s_PivotRotation;

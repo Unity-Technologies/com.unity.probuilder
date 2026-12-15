@@ -40,6 +40,8 @@ public class RotatedGridSnapTests
     [TearDown]
     public void TearDown()
     {
+        if (DrawShapeTool.instance != null)
+            DrawShapeTool.instance.m_GridSnapMask = Vector3.one;
         ToolManager.RestorePreviousPersistentTool();
         Tools.pivotRotation = m_PreviousPivotRotation;
         EditorSnapSettings.gridPosition = m_PreviousGridPosition;
@@ -92,6 +94,7 @@ public class RotatedGridSnapTests
         yield return new TestCaseData(k_GridRotation * Vector3.up, true, new Vector3(1f, 0f, 1f)).SetName("GridPlane_GridUp_AlignedMasksY");
         yield return new TestCaseData(k_GridRotation * Vector3.right, true, new Vector3(0f, 1f, 1f)).SetName("GridPlane_GridRight_AlignedMasksX");
         yield return new TestCaseData(Vector3.right, false, Vector3.one).SetName("GridPlane_WorldRight_NotAligned");
+        yield return new TestCaseData(k_GridRotation * Quaternion.Euler(.5f, 0f, 0f) * Vector3.up, false, Vector3.one).SetName("GridPlane_TiltedHalfDegree_NotAligned");
     }
 
     [TestCaseSource(nameof(GridAlignedPlaneCases))]
@@ -101,6 +104,44 @@ public class RotatedGridSnapTests
 
         Assert.That(EditorSnapping.IsGridAlignedPlane(planeNormal), Is.EqualTo(expectAligned));
         Assert.That(EditorSnapping.GetGridSnapMask(planeNormal), Is.EqualTo(expectedMask));
+    }
+
+    // Hovering a face parallel to the grid but off a grid line keeps the point on that face.
+    [Test]
+    public void DrawShapeTool_GetPoint_OnRaisedGridAlignedFace_KeepsPlaneCoordinate()
+    {
+        Tools.pivotRotation = PivotRotation.Grid;
+        EditorSnapSettings.snapEnabled = true;
+        EditorSnapSettings.gridSnapEnabled = true;
+        ToolManager.SetActiveTool<CreateCubeTool>();
+        var tool = DrawShapeTool.instance;
+        Assume.That(tool, Is.Not.Null);
+        var faceNormal = k_GridRotation * Vector3.up;
+        tool.m_IsOnGrid = EditorSnapping.IsGridAlignedPlane(faceNormal);
+        tool.m_GridSnapMask = EditorSnapping.GetGridSnapMask(faceNormal);
+        Assume.That(EditorSnapSettings.gridSnapActive, Is.True);
+
+        var snapped = tool.GetPoint(GridToWorld(new Vector3(2.3f, .3f, .8f)));
+        var expected = GridToWorld(new Vector3(2f, .3f, 1f));
+
+        Assert.That(Vector3.Distance(snapped, expected), Is.LessThan(.0001f), $"Snapped {snapped:F4}, expected {expected:F4}");
+    }
+
+    // The vertex tools snap in world space, so with a moved or rotated grid they only grid snap with Global.
+    [TestCase(PivotRotation.Grid, false)]
+    [TestCase(PivotRotation.Global, true)]
+    public void ProbuilderMoveTool_GridSnapEnabled_WithCustomGrid(PivotRotation pivotRotation, bool expectGridSnap)
+    {
+        var tool = ScriptableObject.CreateInstance<ProbuilderMoveTool>();
+        try
+        {
+            Tools.pivotRotation = pivotRotation;
+            Assert.That(tool.gridSnapEnabled, Is.EqualTo(expectGridSnap));
+        }
+        finally
+        {
+            Object.DestroyImmediate(tool);
+        }
     }
 }
 #endif

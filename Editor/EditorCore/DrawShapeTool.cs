@@ -401,6 +401,8 @@ namespace UnityEditor.ProBuilder
 
         //Shape's properties
         internal bool m_IsOnGrid;
+        // Grid snapping mask for the hovered plane, so that snapping keeps the point on that plane.
+        internal Vector3 m_GridSnapMask = Vector3.one;
 
         internal Bounds m_Bounds;
         static readonly Color k_BoundsColor = new Color(.2f, .4f, .8f, 1f);
@@ -661,7 +663,7 @@ namespace UnityEditor.ProBuilder
                 return ProBuilderSnapping.Snap(point, EditorSnapping.incrementalSnapMoveValue);
 
             if (m_IsOnGrid && EditorSnapSettings.gridSnapActive)
-                return EditorSnapping.SnapToGrid(point, EditorSnapping.activeMoveSnapValue);
+                return EditorSnapping.SnapToGrid(point, Vector3.Scale(EditorSnapping.activeMoveSnapValue, m_GridSnapMask));
 
             return point;
         }

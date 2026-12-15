@@ -111,6 +111,41 @@ public class ShapeToolGridSnapTests
         Assert.That(snappedPosition.z % snapValue.z, Is.EqualTo(0).Within(0.001f));
     }
 
+    // Hovering a face parallel to the grid but off a grid line keeps the point on that face.
+    [Test]
+    public void DrawShapeTool_GetPoint_OnRaisedFace_KeepsPlaneCoordinate()
+    {
+        ToolManager.SetActiveTool<CreateCubeTool>();
+        var tool = DrawShapeTool.instance;
+        Assume.That(tool, Is.Not.Null);
+
+        var previousPivotRotation = Tools.pivotRotation;
+        var previousGridSnapEnabled = EditorSnapSettings.gridSnapEnabled;
+        var previousSnapEnabled = EditorSnapSettings.snapEnabled;
+        var previousGridSize = EditorSnapSettings.gridSize;
+
+        try
+        {
+            EditorSnapSettings.snapEnabled = true;
+            EditorSnapSettings.gridSnapEnabled = true;
+            EditorSnapSettings.gridSize = Vector3.one;
+            Tools.pivotRotation = PivotRotation.Global;
+            tool.m_IsOnGrid = EditorSnapping.IsGridAlignedPlane(Vector3.up);
+            tool.m_GridSnapMask = EditorSnapping.GetGridSnapMask(Vector3.up);
+            Assume.That(EditorSnapSettings.gridSnapActive, Is.True);
+
+            Assert.That(tool.GetPoint(new Vector3(1.23f, .3f, 3.45f)), Is.EqualTo(new Vector3(1f, .3f, 3f)));
+        }
+        finally
+        {
+            tool.m_GridSnapMask = Vector3.one;
+            Tools.pivotRotation = previousPivotRotation;
+            EditorSnapSettings.gridSnapEnabled = previousGridSnapEnabled;
+            EditorSnapSettings.snapEnabled = previousSnapEnabled;
+            EditorSnapSettings.gridSize = previousGridSize;
+        }
+    }
+
     // Grid snapping is only supported when the handles are world aligned.
     static IEnumerable<TestCaseData> PivotRotationGridSnapCases()
     {

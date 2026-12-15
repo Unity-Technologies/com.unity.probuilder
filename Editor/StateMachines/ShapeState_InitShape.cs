@@ -55,6 +55,7 @@ namespace UnityEditor.ProBuilder
                 {
                     // if the plane is aligned with the grid, snap to grid.
                     tool.m_IsOnGrid = EditorSnapping.IsGridAlignedPlane(res.item1.normal);
+                    tool.m_GridSnapMask = tool.m_IsOnGrid ? EditorSnapping.GetGridSnapMask(res.item1.normal) : Vector3.one;
 
                     m_HitPosition = tool.GetPoint(ray.GetPoint(hit));
 

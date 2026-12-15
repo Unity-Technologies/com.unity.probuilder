@@ -58,6 +58,17 @@ namespace UnityEditor.ProBuilder
 #endif
         }
 
+        // The vertex, edge and face tools snap in world space with world aligned handles, so with the Grid handle
+        // rotation they can only grid snap when the grid is the default World grid.
+        internal static bool CanVertexToolsGridSnap(PivotRotation pivotRotation)
+        {
+#if PROBUILDER_GRID_HANDLE_ROTATION
+            if (pivotRotation == PivotRotation.Grid)
+                return EditorSnapSettings.gridRotation == Quaternion.identity && EditorSnapSettings.gridPosition == Vector3.zero;
+#endif
+            return pivotRotation == PivotRotation.Global;
+        }
+
         // Grid snapping happens in grid space. With the Grid handle rotation, grid space follows the position and
         // rotation of the Custom grid, like Unity's own grid snapping does. Otherwise grid space is world space.
         internal static bool useGridSpace
@@ -118,11 +129,7 @@ namespace UnityEditor.ProBuilder
             if (!useGridSpace)
                 return Math.IsCardinalAxis(planeNormal);
 
-            var normal = Quaternion.Inverse(gridRotation) * planeNormal.normalized;
-            for (int i = 0; i < 3; i++)
-                if (1f - Mathf.Abs(normal[i]) < k_GridAxisEpsilon)
-                    return true;
-            return false;
+            return GetGridAxisAlongNormal(planeNormal) >= 0;
         }
 
         // Snapping mask for a grid aligned plane: 0 on the grid axis along the plane normal, 1 on the two other axes,
@@ -132,12 +139,24 @@ namespace UnityEditor.ProBuilder
             if (!useGridSpace)
                 return ProBuilderSnapping.GetSnappingMaskBasedOnNormalVector(planeNormal);
 
-            var normal = Quaternion.Inverse(gridRotation) * planeNormal.normalized;
             var mask = Vector3.one;
-            for (int i = 0; i < 3; i++)
-                if (1f - Mathf.Abs(normal[i]) < k_GridAxisEpsilon)
-                    mask[i] = 0f;
+            var axis = GetGridAxisAlongNormal(planeNormal);
+            if (axis >= 0)
+                mask[axis] = 0f;
             return mask;
+        }
+
+        // Index of the grid axis that the plane normal follows, or -1 when the plane is not parallel to a grid plane.
+        // The tolerance applies to the two other components, so a face tilted by a fraction of a degree is rejected.
+        static int GetGridAxisAlongNormal(Vector3 planeNormal)
+        {
+            var normal = Quaternion.Inverse(gridRotation) * planeNormal.normalized;
+            for (int i = 0; i < 3; i++)
+            {
+                if (Mathf.Abs(normal[(i + 1) % 3]) < k_GridAxisEpsilon && Mathf.Abs(normal[(i + 2) % 3]) < k_GridAxisEpsilon)
+                    return i;
+            }
+            return -1;
         }
 
         // SceneViewGrid.GetPivot returns the grid position plus an offset that is in grid space. Rotate the offset
