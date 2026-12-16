@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- Selection picking renders through a command buffer on Unity 7000.0 and newer when neither URP nor HDRP is active, so picking works with custom render pipelines and without the Built-In Render Pipeline fallback.
+- Suppressed obsolete warnings for `Camera.renderingPath` and `Camera.RenderWithShader` in the selection picker renderers.
+
 ### Fixed
 
 - [UUM-166422] Fixed a `NullReferenceException` blocking player builds when a scene contained inactive ProBuilder objects.
