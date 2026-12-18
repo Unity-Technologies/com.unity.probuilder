@@ -16,5 +16,12 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
-    "defineConstraints": []
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "Unity",
+            "expression": "6000.4.0a4",
+            "define": "PROBUILDER_GRID_HANDLE_ROTATION"
+        }
+    ]
 }
