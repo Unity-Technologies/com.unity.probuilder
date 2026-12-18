@@ -11,6 +11,18 @@ namespace UnityEditor.ProBuilder
         public Pref(Settings settings, string key, T value, SettingsScope scope = SettingsScope.Project)
             : base(settings, key, value, scope) {}
 
+        // Hides UserSetting<T>.SetValue so that a Virtual Player keeps the value in memory without saving it.
+        // See ProBuilderSettings.CreateVirtualPlayerSettings.
+        public new void SetValue(T value, bool saveProjectSettingsImmediately = false)
+        {
+            base.SetValue(value, saveProjectSettingsImmediately && ProBuilderSettings.canSave);
+        }
+
+        public new void SetValue(object value, bool saveProjectSettingsImmediately = false)
+        {
+            base.SetValue(value, saveProjectSettingsImmediately && ProBuilderSettings.canSave);
+        }
+
         public static implicit operator T(Pref<T> pref)
         {
             return pref.value;
