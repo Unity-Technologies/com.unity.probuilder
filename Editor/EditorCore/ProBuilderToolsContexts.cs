@@ -141,7 +141,7 @@ namespace UnityEditor.ProBuilder
         {
             m_Editor = new ProBuilderEditor();
 
-            ProBuilderSettings.instance.afterSettingsSaved += UpdateSceneInfoOverlay;
+            ProBuilderSettings.afterSettingsSaved += UpdateSceneInfoOverlay;
             UpdateSceneInfoOverlay();
 
             ShortcutManager.RegisterContext(m_ShortcutContext ??= new ProBuilderShortcutContext());
@@ -150,7 +150,7 @@ namespace UnityEditor.ProBuilder
         public override void OnWillBeDeactivated()
         {
             m_Editor.Dispose();
-            ProBuilderSettings.instance.afterSettingsSaved -= UpdateSceneInfoOverlay;
+            ProBuilderSettings.afterSettingsSaved -= UpdateSceneInfoOverlay;
 
             if(m_SceneInfoOverlay != null)
                 SceneView.RemoveOverlayFromActiveView(m_SceneInfoOverlay);

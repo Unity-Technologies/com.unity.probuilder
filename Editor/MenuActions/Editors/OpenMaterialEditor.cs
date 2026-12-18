@@ -16,7 +16,7 @@ namespace UnityEditor.ProBuilder.Actions
                 "Opens the Material Editor window.\n\nThe Material Editor window applies materials to selected faces or objects."
             );
 
-        public override bool enabled => true;
+        public override bool enabled => MultiplayerPlayModeUtility.isMainEditor;
 
         protected override ActionResult PerformActionImplementation()
         {
