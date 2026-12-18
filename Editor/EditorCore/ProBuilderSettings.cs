@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEditor.SettingsManagement;
 using UnityEngine.ProBuilder;
@@ -21,7 +22,10 @@ namespace UnityEditor.ProBuilder
             get
             {
                 if (s_Instance == null)
+                {
                     s_Instance = CreateSettings();
+                    s_Instance.afterSettingsSaved += RaiseAfterSettingsSaved;
+                }
 
                 return s_Instance;
             }
@@ -40,7 +44,7 @@ namespace UnityEditor.ProBuilder
         // settings as usual but never write them back, otherwise every assembly reload and every setting change logs
         // "Could not save package settings". The repository must stay a PackageSettingsRepository (a sealed type),
         // because Settings looks up the project repository by that type. So instead of wrapping it, drop its automatic
-        // saves here; Save and Pref<T>.SetValue skip the explicit ones.
+        // saves here; Save and Pref<T>.SetValue skip the explicit ones but still raise afterSettingsSaved.
         static Settings CreateVirtualPlayerSettings()
         {
             var projectSettings = new PackageSettingsRepository(k_PackageName, "Settings");
@@ -59,10 +63,24 @@ namespace UnityEditor.ProBuilder
         /// </summary>
         internal static bool canSave => MultiplayerPlayModeUtility.isMainEditor;
 
+        /// <summary>
+        /// Raised after ProBuilder settings are saved. Subscribe here instead of to instance.afterSettingsSaved: in a
+        /// Multiplayer Play Mode Virtual Player nothing is written, but this event is still raised so that
+        /// listeners pick up changed values.
+        /// </summary>
+        internal static event Action afterSettingsSaved;
+
+        static void RaiseAfterSettingsSaved()
+        {
+            afterSettingsSaved?.Invoke();
+        }
+
         public static void Save()
         {
             if (canSave)
-                instance.Save();
+                instance.Save(); // Raises afterSettingsSaved through the instance event.
+            else
+                RaiseAfterSettingsSaved();
         }
 
         public static void Set<T>(string key, T value, SettingsScope scope = SettingsScope.Project)
