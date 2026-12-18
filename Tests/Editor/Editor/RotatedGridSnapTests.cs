@@ -127,6 +127,25 @@ public class RotatedGridSnapTests
         Assert.That(Vector3.Distance(snapped, expected), Is.LessThan(.0001f), $"Snapped {snapped:F4}, expected {expected:F4}");
     }
 
+    // Drag offsets are already in the drawing plane's space, so they are not moved by the grid position or rotated
+    // by the grid rotation again.
+    [Test]
+    public void DrawShapeTool_SnapDelta_WithCustomGrid_IgnoresGridPositionAndRotation()
+    {
+        Tools.pivotRotation = PivotRotation.Grid;
+        EditorSnapSettings.snapEnabled = true;
+        EditorSnapSettings.gridSnapEnabled = true;
+        ToolManager.SetActiveTool<CreateCubeTool>();
+        var tool = DrawShapeTool.instance;
+        Assume.That(tool, Is.Not.Null);
+        var faceNormal = k_GridRotation * Vector3.up;
+        tool.m_IsOnGrid = EditorSnapping.IsGridAlignedPlane(faceNormal);
+        tool.m_GridSnapMask = EditorSnapping.GetGridSnapMask(faceNormal);
+        Assume.That(EditorSnapSettings.gridSnapActive, Is.True);
+
+        Assert.That(tool.SnapDelta(new Vector3(1.3f, 2.3f, .7f)), Is.EqualTo(new Vector3(1f, 2f, 1f)));
+    }
+
     // The vertex tools snap in world space, so with a moved or rotated grid they only grid snap with Global.
     [TestCase(PivotRotation.Grid, false)]
     [TestCase(PivotRotation.Global, true)]

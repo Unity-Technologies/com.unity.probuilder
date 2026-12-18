@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.ProBuilder;
 using UnityEngine;
 using UnityEngine.ProBuilder;
@@ -113,6 +114,41 @@ public class PolyShapeToolPlaneTests
         {
             var worldPoint = trs.TransformPoint(points[i]);
             Assert.That(plane.GetDistanceToPoint(worldPoint), Is.EqualTo(0f).Within(1e-4f), $"point {i}");
+        }
+    }
+
+    // The pivot of a PolyShape started on a face parallel to the grid but off a grid line stays on that face.
+    [TestCase(0f, 1f, 0f, 1.23f, .3f, 3.45f, 1f, .3f, 3f, TestName = "PivotFromHit_OnRaisedTopFace_KeepsY")]
+    [TestCase(1f, 0f, 0f, .3f, 1.23f, 3.45f, .3f, 1f, 3f, TestName = "PivotFromHit_OnSideFace_KeepsX")]
+    public void GetPointFromHit_OnGrid_KeepsPlaneCoordinate(float nx, float ny, float nz, float hx, float hy, float hz, float ex, float ey, float ez)
+    {
+        var previousPivotRotation = Tools.pivotRotation;
+        var previousGridSnapEnabled = EditorSnapSettings.gridSnapEnabled;
+        var previousSnapEnabled = EditorSnapSettings.snapEnabled;
+        var previousGridSize = EditorSnapSettings.gridSize;
+
+        try
+        {
+            EditorSnapSettings.snapEnabled = true;
+            EditorSnapSettings.gridSnapEnabled = true;
+            EditorSnapSettings.gridSize = Vector3.one;
+            Tools.pivotRotation = PivotRotation.Global;
+            Assume.That(EditorSnapSettings.gridSnapActive, Is.True);
+
+            var polyShape = m_GameObject.AddComponent<PolyShape>();
+            polyShape.isOnGrid = true;
+            m_Tool.polygon = polyShape;
+
+            var point = m_Tool.GetPointFromHit(new Vector3(hx, hy, hz), new Vector3(nx, ny, nz));
+
+            Assert.That(Vector3.Distance(point, new Vector3(ex, ey, ez)), Is.LessThan(1e-5f), $"Got {point:F4}");
+        }
+        finally
+        {
+            Tools.pivotRotation = previousPivotRotation;
+            EditorSnapSettings.gridSnapEnabled = previousGridSnapEnabled;
+            EditorSnapSettings.snapEnabled = previousSnapEnabled;
+            EditorSnapSettings.gridSize = previousGridSize;
         }
     }
 }

@@ -146,6 +146,42 @@ public class ShapeToolGridSnapTests
         }
     }
 
+    // Drag offsets are in the drawing plane's space: every axis snaps, including the one the hovered plane's mask
+    // keeps for world space points (the height on the ground plane).
+    [Test]
+    public void DrawShapeTool_SnapDelta_OnGroundPlane_SnapsEveryAxis()
+    {
+        ToolManager.SetActiveTool<CreateCubeTool>();
+        var tool = DrawShapeTool.instance;
+        Assume.That(tool, Is.Not.Null);
+
+        var previousPivotRotation = Tools.pivotRotation;
+        var previousGridSnapEnabled = EditorSnapSettings.gridSnapEnabled;
+        var previousSnapEnabled = EditorSnapSettings.snapEnabled;
+        var previousGridSize = EditorSnapSettings.gridSize;
+
+        try
+        {
+            EditorSnapSettings.snapEnabled = true;
+            EditorSnapSettings.gridSnapEnabled = true;
+            EditorSnapSettings.gridSize = Vector3.one;
+            Tools.pivotRotation = PivotRotation.Global;
+            tool.m_IsOnGrid = EditorSnapping.IsGridAlignedPlane(Vector3.up);
+            tool.m_GridSnapMask = EditorSnapping.GetGridSnapMask(Vector3.up);
+            Assume.That(EditorSnapSettings.gridSnapActive, Is.True);
+
+            Assert.That(tool.SnapDelta(new Vector3(1.3f, 2.3f, .7f)), Is.EqualTo(new Vector3(1f, 2f, 1f)));
+        }
+        finally
+        {
+            tool.m_GridSnapMask = Vector3.one;
+            Tools.pivotRotation = previousPivotRotation;
+            EditorSnapSettings.gridSnapEnabled = previousGridSnapEnabled;
+            EditorSnapSettings.snapEnabled = previousSnapEnabled;
+            EditorSnapSettings.gridSize = previousGridSize;
+        }
+    }
+
     // Grid snapping is only supported when the handles are world aligned.
     static IEnumerable<TestCaseData> PivotRotationGridSnapCases()
     {

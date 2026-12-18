@@ -668,6 +668,20 @@ namespace UnityEditor.ProBuilder
             return point;
         }
 
+        // Snaps a drag offset that is already rotated into the drawing plane's space. The offset has no origin and
+        // its axes are the plane's, so it snaps on every axis, without the grid position, grid rotation or the
+        // hovered plane's mask that GetPoint applies to world space points.
+        internal Vector3 SnapDelta(Vector3 delta, bool useIncrementSnap = false)
+        {
+            if (useIncrementSnap)
+                return ProBuilderSnapping.Snap(delta, EditorSnapping.incrementalSnapMoveValue);
+
+            if (m_IsOnGrid && EditorSnapSettings.gridSnapActive)
+                return ProBuilderSnapping.Snap(delta, EditorSnapping.activeMoveSnapValue);
+
+            return delta;
+        }
+
         internal void SetBounds(Vector3 size)
         {
             //Keep orientation created using mouse drag
