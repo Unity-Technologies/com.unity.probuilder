@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using NUnit.Framework;
 using UnityEditor.ProBuilder;
 using UnityEditor.ProBuilder.Actions;
@@ -15,11 +14,11 @@ public class VirtualPlayerWindowActionsTests
         typeof(OpenVertexPositionEditor)
     };
 
+    // Create the actions directly: OpenVertexPositionEditor is not in EditorToolbarLoader's list, and the enabled
+    // state does not depend on registration.
     static MenuAction GetAction(Type type)
     {
-        var action = EditorToolbarLoader.GetActions().FirstOrDefault(x => x.GetType() == type);
-        Assert.That(action, Is.Not.Null, $"{type.Name} is not registered in the ProBuilder toolbar.");
-        return action;
+        return (MenuAction)Activator.CreateInstance(type);
     }
 
     [TearDown]
