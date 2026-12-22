@@ -781,19 +781,21 @@ namespace UnityEditor.ProBuilder
 
             if (polygon.isOnGrid)
             {
-                Vector3 snapMask = ProBuilderSnapping.GetSnappingMaskBasedOnNormalVector(planeNormal);
-                return trs.InverseTransformPoint(ProBuilderSnapping.Snap(point, Vector3.Scale(EditorSnapping.activeMoveSnapValue, snapMask)));
+                Vector3 snapMask = EditorSnapping.GetGridSnapMask(planeNormal);
+                return trs.InverseTransformPoint(EditorSnapping.SnapToGrid(point, Vector3.Scale(EditorSnapping.activeMoveSnapValue, snapMask)));
             }
 
             return trs.InverseTransformPoint(point);
         }
 
-        Vector3 GetPointFromHit(Vector3 hit)
+        // The grid branch keeps the coordinate along the plane normal, so the pivot of a shape started on a raised
+        // face stays on that face (UUM-160125).
+        internal Vector3 GetPointFromHit(Vector3 hit, Vector3 planeNormal)
         {
             // this monstrosity exists so that grid and incremental snap work when possible, and
             // incremental is enabled when grid is not available.
             var point = m_Polygon.isOnGrid
-                ? EditorSnapping.MoveSnap(hit)
+                ? EditorSnapping.SnapToGrid(hit, Vector3.Scale(EditorSnapping.activeMoveSnapValue, EditorSnapping.GetGridSnapMask(planeNormal)))
                 : EditorSnapping.snapMode == SnapMode.Relative
                     ? ProBuilderSnapping.Snap(hit, EditorSnapping.incrementalSnapMoveValue)
                     : hit;
@@ -856,7 +858,7 @@ namespace UnityEditor.ProBuilder
                         if (polygon.m_Points.Count < 1)
                         {
                             Undo.RegisterCompleteObjectUndo(polygon.transform, "Set position");
-                            polygon.transform.position = GetPointFromHit(hit);
+                            polygon.transform.position = GetPointFromHit(hit, inputPlane.normal);
 
                             Vector3 cameraFacingPlaneNormal = inputPlane.normal;
                             if (Vector3.Dot(cameraFacingPlaneNormal, SceneView.lastActiveSceneView.camera.transform.forward) > 0f)
@@ -977,24 +979,8 @@ namespace UnityEditor.ProBuilder
         {
             Plane inputPlane = EditorHandleUtility.FindBestPlane(mousePosition);
 
-            var planeNormal = inputPlane.normal;
-            var planeCenter = inputPlane.normal * -inputPlane.distance;
-
-            // if hit point on plane is cardinal axis and on grid, snap to grid.
-            if (Math.IsCardinalAxis(planeNormal))
-            {
-                const float epsilon = .00001f;
-                bool offGrid = false;
-                Vector3 snapVal = EditorSnapping.activeMoveSnapValue;
-                Vector3 center = Vector3.Scale(ProBuilderSnapping.GetSnappingMaskBasedOnNormalVector(planeNormal), planeCenter);
-                for (int i = 0; i < 3; i++)
-                    offGrid |= Mathf.Abs(snapVal[i] % center[i]) > epsilon;
-                polygon.isOnGrid = !offGrid;
-            }
-            else
-            {
-                polygon.isOnGrid = false;
-            }
+            // if the plane is aligned with the grid, snap to grid.
+            polygon.isOnGrid = EditorSnapping.IsGridAlignedPlane(inputPlane.normal);
 
             return inputPlane;
         }

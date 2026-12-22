@@ -510,9 +510,11 @@ namespace UnityEditor.ProBuilder
 
         static Vector3 GetBitangent(Vector3 planeNormal)
         {
-            var rhs = Vector3.forward;
+            // Follow the grid axes so that shapes are aligned with a rotated grid.
+            var gridRotation = EditorSnapping.gridRotation;
+            var rhs = gridRotation * Vector3.forward;
             if(Mathf.Abs(Vector3.Dot(planeNormal, rhs)) > .9f)
-                rhs = Vector3.right;
+                rhs = gridRotation * Vector3.right;
 
             return Vector3.Cross(planeNormal, Vector3.Cross( rhs , planeNormal));
         }
@@ -681,7 +683,7 @@ namespace UnityEditor.ProBuilder
                 var sceneView = SceneView.lastActiveSceneView;
                 var cameraTransform = sceneView.camera.transform;
                 var axis = sceneView.sceneViewGrids.gridAxis;
-                var point = sceneView.sceneViewGrids.GetPivot(axis);
+                var point = EditorSnapping.SceneGridPivotToWorld(sceneView.sceneViewGrids.GetPivot(axis));
 
                 switch (axis)
                 {
@@ -696,6 +698,8 @@ namespace UnityEditor.ProBuilder
                         normal = Vector3.forward;
                         break;
                 }
+
+                normal = EditorSnapping.gridRotation * normal;
 
                 //Invert normal if camera if facing the other side of the plane
                 if(Vector3.Dot(cameraTransform.forward, normal) > 0)
