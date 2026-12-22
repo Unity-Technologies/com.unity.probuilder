@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- Selection picking renders through a command buffer on Unity 7000.0 and newer when neither URP nor HDRP is active, so picking works with custom render pipelines and without the Built-In Render Pipeline fallback.
+- Suppressed obsolete warnings for `Camera.renderingPath` and `Camera.RenderWithShader` in the selection picker renderers.
+
 ### Fixed
 
 - [UUM-166422] Fixed a `NullReferenceException` blocking player builds when a scene contained inactive ProBuilder objects.
@@ -18,6 +23,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - [UUM-141074] Fixed the Create Shape and PolyShape tools ignoring the position and rotation of a custom grid when the handle rotation is set to Grid.
 - [UUM-158931] Fixed the first corner of a shape drawn with the Create Shape tool not snapping when incremental snapping is enabled.
 - [UUM-166423] Fixed "is a fixed-function command, which is no longer supported" shader errors by removing the unused `Lighting` and `AlphaTest` commands from ProBuilder shaders.
+- [UUM-168044] Fixed typos in the tooltips of the Apply Transforms and Texture Offset, Scale options in the Export window.
 
 ## [6.1.4] - 2026-10-21
 
