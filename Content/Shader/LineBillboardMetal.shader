@@ -18,7 +18,6 @@ Shader "Hidden/ProBuilder/LineBillboardMetal"
             "DisableBatching"="True"
         }
 
-        Lighting Off
         ZTest [_HandleZTest]
         ZWrite [_HandleZWrite]
         Cull Off

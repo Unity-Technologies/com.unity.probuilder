@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.ProBuilder;
@@ -51,3 +52,4 @@ static class CollapseVerticesTests
         UnityEngine.Object.DestroyImmediate(cube);
     }
 }
+#endif

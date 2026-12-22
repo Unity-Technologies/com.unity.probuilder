@@ -182,6 +182,15 @@ namespace UnityEngine.ProBuilder
             }
         }
 
+        static Texture2D RenderLookupTexture(Camera camera, GameObject[] depthObjects, GameObject[] pickerObjects, int width, int height)
+        {
+#if UNITY_7000_0_OR_NEWER
+            if (!ShouldUseHDRP() && !ShouldUseURP())
+                return SelectionPickerRendererCommandBuffer.RenderLookupTexture(camera, depthObjects, pickerObjects, width, height);
+#endif
+            return pickerRenderer.RenderLookupTexture(camera, BuiltinMaterials.selectionPickerShader, "ProBuilderPicker", width, height);
+        }
+
         /// <summary>
         /// Given a camera and selection rect (in screen space) return a Dictionary containing the number of faces touched by the rect.
         /// </summary>
@@ -471,7 +480,7 @@ namespace UnityEngine.ProBuilder
 
             BuiltinMaterials.facePickerMaterial.SetColor(k_FacePickerOcclusionTintUniform, k_Whitef);
 
-            Texture2D tex = pickerRenderer.RenderLookupTexture(camera, BuiltinMaterials.selectionPickerShader, "ProBuilderPicker", width, height);
+            Texture2D tex = RenderLookupTexture(camera, null, pickerObjects, width, height);
 
             foreach (GameObject go in pickerObjects)
             {
@@ -506,7 +515,7 @@ namespace UnityEngine.ProBuilder
 
             BuiltinMaterials.facePickerMaterial.SetColor(k_FacePickerOcclusionTintUniform, k_Blackf);
 
-            Texture2D tex = pickerRenderer.RenderLookupTexture(camera, BuiltinMaterials.selectionPickerShader, "ProBuilderPicker", width, height);
+            Texture2D tex = RenderLookupTexture(camera, depthObjects, pickerObjects, width, height);
 
             for (int i = 0, c = pickerObjects.Length; i < c; i++)
             {
@@ -548,7 +557,7 @@ namespace UnityEngine.ProBuilder
 
             BuiltinMaterials.facePickerMaterial.SetColor(k_FacePickerOcclusionTintUniform, k_Blackf);
 
-            Texture2D tex = pickerRenderer.RenderLookupTexture(camera, BuiltinMaterials.selectionPickerShader, "ProBuilderPicker", width, height);
+            Texture2D tex = RenderLookupTexture(camera, depthObjects, pickerObjects, width, height);
 
             for (int i = 0, c = pickerObjects.Length; i < c; i++)
             {

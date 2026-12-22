@@ -8,7 +8,6 @@ Shader "Hidden/ProBuilder/TransparentOverlay"
     SubShader
     {
         Tags { "IgnoreProjector"="True" "RenderType"="Transparent" "Queue"="Transparent" }
-        Lighting Off
         ZTest LEqual
         ZWrite On
         Cull Back

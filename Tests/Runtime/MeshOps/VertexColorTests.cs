@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using UObject = UnityEngine.Object;
 using NUnit.Framework;
@@ -32,3 +33,4 @@ static class VertexColorTests
         UObject.DestroyImmediate(dup);
     }
 }
+#endif
