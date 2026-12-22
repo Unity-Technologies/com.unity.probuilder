@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.EditorTools;
 using UnityEditor.ProBuilder;
 using UnityEngine;
 using UnityEngine.ProBuilder;
@@ -126,9 +127,15 @@ public class PolyShapeToolPlaneTests
         var previousGridSnapEnabled = EditorSnapSettings.gridSnapEnabled;
         var previousSnapEnabled = EditorSnapSettings.snapEnabled;
         var previousGridSize = EditorSnapSettings.gridSize;
+        var previousContext = ToolManager.activeContextType;
+        var previousTool = Tools.current;
 
         try
         {
+            // gridSnapActive also requires the active tool to support grid snapping. Without this the result depends
+            // on the tool an earlier test left active.
+            ToolManager.SetActiveContext<GameObjectToolContext>();
+            Tools.current = Tool.Move;
             EditorSnapSettings.snapEnabled = true;
             EditorSnapSettings.gridSnapEnabled = true;
             EditorSnapSettings.gridSize = Vector3.one;
@@ -149,6 +156,8 @@ public class PolyShapeToolPlaneTests
             EditorSnapSettings.gridSnapEnabled = previousGridSnapEnabled;
             EditorSnapSettings.snapEnabled = previousSnapEnabled;
             EditorSnapSettings.gridSize = previousGridSize;
+            Tools.current = previousTool;
+            ToolManager.SetActiveContext(previousContext);
         }
     }
 }
