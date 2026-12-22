@@ -656,13 +656,15 @@ namespace UnityEditor.ProBuilder
             pBShape.shapeRotation = lastRotation;
         }
 
-        // Transform the point according to the snapping settings
+        // Transform the point according to the snapping settings. On a grid aligned plane the active move snap value
+        // applies: the grid size with grid snapping, the move increment with incremental snapping, and zero (no snap)
+        // otherwise, like the PolyShape tool.
         public Vector3 GetPoint(Vector3 point, bool useIncrementSnap = false)
         {
             if(useIncrementSnap)
                 return ProBuilderSnapping.Snap(point, EditorSnapping.incrementalSnapMoveValue);
 
-            if (m_IsOnGrid && EditorSnapSettings.gridSnapActive)
+            if (m_IsOnGrid)
                 return EditorSnapping.SnapToGrid(point, Vector3.Scale(EditorSnapping.activeMoveSnapValue, m_GridSnapMask));
 
             return point;

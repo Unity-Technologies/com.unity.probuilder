@@ -246,4 +246,54 @@ public class ShapeToolGridSnapTests
             EditorSnapSettings.gridSize = previousGridSize;
         }
     }
+
+    static readonly Vector3 k_HoverPoint = new Vector3(1.23f, .3f, 3.45f);
+
+    // Incremental snapping (snapping on, grid snapping off) snaps by the move increment whatever the handle rotation.
+    // Snapping off leaves the point unchanged. The ground plane mask keeps the height.
+    static IEnumerable<TestCaseData> FirstCornerSnapModeCases()
+    {
+        var incremental = new Vector3(1f, .3f, 3.5f);
+        yield return new TestCaseData(true, PivotRotation.Global, incremental).SetName("Incremental_Global_SnapsToMoveIncrement");
+        yield return new TestCaseData(true, PivotRotation.Local, incremental).SetName("Incremental_Local_SnapsToMoveIncrement");
+#if PROBUILDER_GRID_HANDLE_ROTATION
+        yield return new TestCaseData(true, PivotRotation.Grid, incremental).SetName("Incremental_Grid_SnapsToMoveIncrement");
+#endif
+        yield return new TestCaseData(false, PivotRotation.Global, k_HoverPoint).SetName("SnappingOff_Global_Unchanged");
+    }
+
+    // UUM-158931: the first corner of a Create Shape shape ignored incremental snapping, unlike PolyShape.
+    [TestCaseSource(nameof(FirstCornerSnapModeCases))]
+    public void DrawShapeTool_GetPoint_FirstCorner_FollowsIncrementalSnap(bool snapEnabled, PivotRotation pivotRotation, Vector3 expected)
+    {
+        ToolManager.SetActiveTool<CreateCubeTool>();
+        var tool = DrawShapeTool.instance;
+        Assume.That(tool, Is.Not.Null);
+
+        var previousPivotRotation = Tools.pivotRotation;
+        var previousGridSnapEnabled = EditorSnapSettings.gridSnapEnabled;
+        var previousSnapEnabled = EditorSnapSettings.snapEnabled;
+        var previousMove = EditorSnapSettings.move;
+
+        try
+        {
+            EditorSnapSettings.snapEnabled = snapEnabled;
+            EditorSnapSettings.gridSnapEnabled = false;
+            EditorSnapSettings.move = Vector3.one * .5f;
+            Tools.pivotRotation = pivotRotation;
+            tool.m_IsOnGrid = EditorSnapping.IsGridAlignedPlane(Vector3.up);
+            tool.m_GridSnapMask = EditorSnapping.GetGridSnapMask(Vector3.up);
+            Assume.That(EditorSnapSettings.incrementalSnapActive, Is.EqualTo(snapEnabled));
+
+            Assert.That(tool.GetPoint(k_HoverPoint), Is.EqualTo(expected));
+        }
+        finally
+        {
+            tool.m_GridSnapMask = Vector3.one;
+            Tools.pivotRotation = previousPivotRotation;
+            EditorSnapSettings.gridSnapEnabled = previousGridSnapEnabled;
+            EditorSnapSettings.snapEnabled = previousSnapEnabled;
+            EditorSnapSettings.move = previousMove;
+        }
+    }
 }
