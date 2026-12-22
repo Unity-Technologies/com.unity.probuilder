@@ -1096,7 +1096,7 @@ namespace UnityEngine.ProBuilder
             if (array == null)
                 throw new ArgumentNullException("array");
 
-            Vector4 sum = Vector3.zero;
+            Vector4 sum = Vector4.zero;
 
             float len = indexes == null ? array.Count : indexes.Count;
 
@@ -1107,6 +1107,7 @@ namespace UnityEngine.ProBuilder
                     sum.x += array[i].x;
                     sum.y += array[i].y;
                     sum.z += array[i].z;
+                    sum.w += array[i].w;
                 }
             }
             else
@@ -1116,6 +1117,7 @@ namespace UnityEngine.ProBuilder
                     sum.x += array[indexes[i]].x;
                     sum.y += array[indexes[i]].y;
                     sum.z += array[indexes[i]].z;
+                    sum.w += array[indexes[i]].w;
                 }
             }
 
