@@ -16,7 +16,6 @@ Shader "ProBuilder/Reference Unlit"
             "RenderType"="Transparent"
         }
         
-        Lighting Off
         ZTest LEqual
         Blend SrcAlpha OneMinusSrcAlpha
         ZWrite On
@@ -25,8 +24,6 @@ Shader "ProBuilder/Reference Unlit"
 
         Pass
         {
-            AlphaTest Greater .25
-
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag

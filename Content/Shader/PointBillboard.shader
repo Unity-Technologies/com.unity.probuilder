@@ -23,7 +23,6 @@ Shader "Hidden/ProBuilder/PointBillboard"
         Pass
         {
             Name "VertexPass"
-            Lighting Off
             ZTest [_HandleZTest]
             ZWrite [_HandleZWrite]
             Cull Off

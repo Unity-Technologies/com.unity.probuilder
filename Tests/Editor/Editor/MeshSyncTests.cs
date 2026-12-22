@@ -195,6 +195,34 @@ class MeshSyncTests : TemporaryAssetTest
         CloseScene(secondScene);
     }
 
+    // [UUM-166422] Inactive ProBuilder objects have no mesh when a scene is processed for a build, which threw a
+    // NullReferenceException when assets could not be updated.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void SynchronizeWithMeshFilter_WithNullMesh_RebuildsMesh(bool canUpdateAssets)
+    {
+        var cube = ShapeFactory.Instantiate<Cube>();
+        var originalMesh = cube.mesh;
+
+        try
+        {
+            cube.mesh = null;
+            cube.GetComponent<MeshFilter>().sharedMesh = null;
+            Assume.That(cube.meshSyncState, Is.EqualTo(MeshSyncState.Null));
+
+            Assert.DoesNotThrow(() => EditorUtility.SynchronizeWithMeshFilter(cube, canUpdateAssets));
+            Assert.That(cube.mesh, Is.Not.Null);
+            Assert.That(cube.GetComponent<MeshFilter>().sharedMesh, Is.EqualTo(cube.mesh));
+        }
+        finally
+        {
+            Object.DestroyImmediate(originalMesh);
+            if (cube.mesh != null)
+                Object.DestroyImmediate(cube.mesh);
+            Object.DestroyImmediate(cube.gameObject);
+        }
+    }
+
     // Instantiating a ProBuilderMesh component should not automatically create a new mesh asset. In the editor, this
     // is handled by HierarchyListener. At runtime, it is the responsibility of the caller to invoke
     // ProBuilderMesh.MakeUnique if editing is required.
