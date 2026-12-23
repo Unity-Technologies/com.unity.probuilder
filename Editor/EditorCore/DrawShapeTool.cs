@@ -401,6 +401,8 @@ namespace UnityEditor.ProBuilder
 
         //Shape's properties
         internal bool m_IsOnGrid;
+        // Grid snapping mask for the hovered plane, so that snapping keeps the point on that plane.
+        internal Vector3 m_GridSnapMask = Vector3.one;
 
         internal Bounds m_Bounds;
         static readonly Color k_BoundsColor = new Color(.2f, .4f, .8f, 1f);
@@ -654,16 +656,32 @@ namespace UnityEditor.ProBuilder
             pBShape.shapeRotation = lastRotation;
         }
 
-        // Transform the point according to the snapping settings
+        // Transform the point according to the snapping settings. On a grid aligned plane the active move snap value
+        // applies: the grid size with grid snapping, the move increment with incremental snapping, and zero (no snap)
+        // otherwise, like the PolyShape tool.
         public Vector3 GetPoint(Vector3 point, bool useIncrementSnap = false)
         {
             if(useIncrementSnap)
                 return ProBuilderSnapping.Snap(point, EditorSnapping.incrementalSnapMoveValue);
 
-            if (m_IsOnGrid && EditorSnapSettings.gridSnapActive)
-                return ProBuilderSnapping.Snap(point, EditorSnapping.activeMoveSnapValue);
+            if (m_IsOnGrid)
+                return EditorSnapping.SnapToGrid(point, Vector3.Scale(EditorSnapping.activeMoveSnapValue, m_GridSnapMask));
 
             return point;
+        }
+
+        // Snaps a drag offset that is already rotated into the drawing plane's space. The offset has no origin and
+        // its axes are the plane's, so it snaps on every axis, without the grid position, grid rotation or the
+        // hovered plane's mask that GetPoint applies to world space points.
+        internal Vector3 SnapDelta(Vector3 delta, bool useIncrementSnap = false)
+        {
+            if (useIncrementSnap)
+                return ProBuilderSnapping.Snap(delta, EditorSnapping.incrementalSnapMoveValue);
+
+            if (m_IsOnGrid && EditorSnapSettings.gridSnapActive)
+                return ProBuilderSnapping.Snap(delta, EditorSnapping.activeMoveSnapValue);
+
+            return delta;
         }
 
         internal void SetBounds(Vector3 size)

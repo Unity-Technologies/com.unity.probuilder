@@ -14,11 +14,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Fixed
 
+- Fixed `Math.GetNearestPointRayRay` failing to compute nearest point for orthogonal rays and returning NaN for parallel rays.
+- [UUM-162783] Fixed `Math.Average(IList<Vector4>)` always returning 0 for the `w` component.
 - [UUM-166422] Fixed a `NullReferenceException` blocking player builds when a scene contained inactive ProBuilder objects.
 - [UUM-157887] Fixed UAL0010/UAL0013 warnings when importing the "Editor Examples" or "Runtime Examples" samples with Enter Play Mode Options enabled.
 - [UUM-157579] Fixed `Math.ReflectPoint` returning a wrong point when the line segment length is not 1.
 - [UUM-155590] Fixed GUI errors and `MissingReferenceException`s being thrown continuously after exiting Play mode when a ProBuilder object was shown in the Smooth Group Editor.
 - [UUM-160125] Fixed PolyShape points being placed on the grid instead of on the surface under the cursor, such as the top of another PolyShape.
+- [UUM-141074] Fixed the Create Shape and PolyShape tools not snapping to the grid on hover, and the vertex, edge and face tools not allowing grid snapping, when the handle rotation is set to Grid.
+- [UUM-141074] Fixed the Create Shape and PolyShape tools ignoring the position and rotation of a custom grid when the handle rotation is set to Grid.
+- [UUM-158931] Fixed the first corner of a shape drawn with the Create Shape tool not snapping when incremental snapping is enabled.
 - [UUM-166423] Fixed "is a fixed-function command, which is no longer supported" shader errors by removing the unused `Lighting` and `AlphaTest` commands from ProBuilder shaders.
 - [UUM-168044] Fixed typos in the tooltips of the Apply Transforms and Texture Offset, Scale options in the Export window.
 - [UUM-160649] Fixed `UnityException` and `ArgumentException` errors when opening the Material Editor, UV Editor, Vertex Colors or Smoothing windows from a Multiplayer Play Mode Virtual Player. These actions are now disabled in Virtual Players. Applying a vertex color preset in a Virtual Player no longer tries to create the default color palette asset.
