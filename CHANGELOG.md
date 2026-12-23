@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - [UUM-158931] Fixed the first corner of a shape drawn with the Create Shape tool not snapping when incremental snapping is enabled.
 - [UUM-166423] Fixed "is a fixed-function command, which is no longer supported" shader errors by removing the unused `Lighting` and `AlphaTest` commands from ProBuilder shaders.
 - [UUM-168044] Fixed typos in the tooltips of the Apply Transforms and Texture Offset, Scale options in the Export window.
+- [UUM-160649] Fixed `UnityException` and `ArgumentException` errors when opening the Material Editor, UV Editor, Vertex Colors or Smoothing windows from a Multiplayer Play Mode Virtual Player. These actions are now disabled in Virtual Players. Applying a vertex color preset in a Virtual Player no longer tries to create the default color palette asset.
+- [UUM-160649] Fixed "Could not save package settings" warnings in Multiplayer Play Mode Virtual Players. ProBuilder no longer saves its project settings from a Virtual Player.
 
 ## [6.1.4] - 2026-10-21
 

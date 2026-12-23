@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEditor.SettingsManagement;
 using UnityEngine.ProBuilder;
@@ -22,17 +23,64 @@ namespace UnityEditor.ProBuilder
             {
                 if (s_Instance == null)
                 {
-                    CheckForOldSettings();
-                    s_Instance = new Settings(k_PackageName);
+                    s_Instance = CreateSettings();
+                    s_Instance.afterSettingsSaved += RaiseAfterSettingsSaved;
                 }
 
                 return s_Instance;
             }
         }
 
+        internal static Settings CreateSettings()
+        {
+            if (!MultiplayerPlayModeUtility.isMainEditor)
+                return CreateVirtualPlayerSettings();
+
+            CheckForOldSettings();
+            return new Settings(k_PackageName);
+        }
+
+        // A Multiplayer Play Mode Virtual Player shares the main Editor's ProjectSettings, read-only. Load the project
+        // settings as usual but never write them back, otherwise every assembly reload and every setting change logs
+        // "Could not save package settings". The repository must stay a PackageSettingsRepository (a sealed type),
+        // because Settings looks up the project repository by that type. So instead of wrapping it, drop its automatic
+        // saves here; Save and Pref<T>.SetValue skip the explicit ones but still raise afterSettingsSaved.
+        static Settings CreateVirtualPlayerSettings()
+        {
+            var projectSettings = new PackageSettingsRepository(k_PackageName, "Settings");
+            AssemblyReloadEvents.beforeAssemblyReload -= projectSettings.Save;
+            EditorApplication.quitting -= projectSettings.Save;
+
+            return new Settings(new ISettingsRepository[]
+            {
+                projectSettings,
+                new UserSettingsRepository()
+            });
+        }
+
+        /// <summary>
+        /// True when settings changes may be written to disk: false in a Multiplayer Play Mode Virtual Player.
+        /// </summary>
+        internal static bool canSave => MultiplayerPlayModeUtility.isMainEditor;
+
+        /// <summary>
+        /// Raised after ProBuilder settings are saved. Subscribe here instead of to instance.afterSettingsSaved: in a
+        /// Multiplayer Play Mode Virtual Player nothing is written, but this event is still raised so that
+        /// listeners pick up changed values.
+        /// </summary>
+        internal static event Action afterSettingsSaved;
+
+        static void RaiseAfterSettingsSaved()
+        {
+            afterSettingsSaved?.Invoke();
+        }
+
         public static void Save()
         {
-            instance.Save();
+            if (canSave)
+                instance.Save(); // Raises afterSettingsSaved through the instance event.
+            else
+                RaiseAfterSettingsSaved();
         }
 
         public static void Set<T>(string key, T value, SettingsScope scope = SettingsScope.Project)
