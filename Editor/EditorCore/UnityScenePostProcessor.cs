@@ -41,7 +41,7 @@ namespace UnityEditor.ProBuilder
 #else
             AssetDatabase.RegisterCustomDependency(k_DrivenPropertiesDependencyKey, Hash128.Compute(0));
 #endif
-            ProBuilderSettings.instance.afterSettingsSaved += UpdateDependencies;
+            ProBuilderSettings.afterSettingsSaved += UpdateDependencies;
             UpdateDependencies();
         }
 

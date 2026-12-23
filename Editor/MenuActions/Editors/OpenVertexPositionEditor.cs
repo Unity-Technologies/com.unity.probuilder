@@ -20,7 +20,7 @@ namespace UnityEditor.ProBuilder.Actions
                 "Opens the vertex positions editor window."
             );
 
-        public override bool enabled => true;
+        public override bool enabled => MultiplayerPlayModeUtility.isMainEditor;
         public override bool hidden => true;
 
         protected override ActionResult PerformActionImplementation()
