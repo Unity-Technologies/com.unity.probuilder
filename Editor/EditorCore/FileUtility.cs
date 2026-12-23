@@ -215,6 +215,8 @@ namespace UnityEditor.ProBuilder
 
         /// <summary>
         /// Fetch a default asset from path.  If not found, a new one is created.
+        /// In a Multiplayer Play Mode Virtual Player the AssetDatabase is read-only, so the new default is returned
+        /// in memory instead of being saved to path.
         /// </summary>
         /// <param name="path"></param>
         /// <typeparam name="T"></typeparam>
@@ -228,6 +230,9 @@ namespace UnityEditor.ProBuilder
                 asset = ScriptableObject.CreateInstance<T>();
 
                 asset.SetDefaultValues();
+
+                if (!MultiplayerPlayModeUtility.isMainEditor)
+                    return asset;
 
                 UnityEditor.EditorUtility.SetDirty(asset);
 
